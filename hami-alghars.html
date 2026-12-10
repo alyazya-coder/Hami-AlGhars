@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hami Al-Ghars</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Reem+Kufi:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: field instrument for a farmer: calm, sure, bilingual.
+   IDEA: a palm-health scanner, like a stethoscope for a trunk.
+   PICTURE: the live tool itself: waveform + verdict, farm grid, oasis map, ring cross-section.
+   COLOUR and TYPE: palm green field, sand ground, date-red alarm; Reem Kufi + IBM Plex Sans Arabic.
+   LAYOUT: app shell: header, tabbed views, bottom nav on phones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6eedd,#14130f);--card:light-dark(#fffaf0,#1f1d17);--ink:light-dark(#1b1a14,#f1e9d8);--mut:light-dark(#6b6352,#a99f8a);
+--palm:light-dark(#1f5134,#2f7a4e);--palm2:light-dark(#e3efdf,#1c2b20);--date:#b3261e;--date2:light-dark(#fbe3df,#3a1a17);--sand:light-dark(#e9d9b6,#3a3427);--line:light-dark(#e2d5ba,#34302550)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;padding-bottom:80px}
+header{background:var(--palm);color:#fff;padding:18px max(4vw,16px) 22px}
+.top{display:flex;align-items:center;gap:12px;justify-content:space-between;max-width:1100px;margin:auto}
+.brand{display:flex;align-items:center;gap:12px}
+.brand h1{font:700 clamp(24px,4vw,34px)/1.05 "Reem Kufi",sans-serif;margin:0}
+.brand p{margin:2px 0 0;opacity:.85;font-size:14px}
+button{font:inherit;cursor:pointer;border-radius:12px;border:0;min-height:44px;padding:0 16px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
+.lang{background:#ffffff22;color:#fff;border:1px solid #ffffff55}
+nav{display:flex;gap:6px;max-width:1100px;margin:16px auto 0;overflow-x:auto}
+nav a{color:#fff;text-decoration:none;padding:10px 14px;border-radius:10px;white-space:nowrap;opacity:.8}
+nav a.on{background:#fff;color:var(--palm);opacity:1;font-weight:700}
+main{max-width:1100px;margin:auto;padding:24px max(4vw,16px)}
+section.view{display:none}section.view.on{display:block}
+h2{font:700 clamp(22px,3vw,30px)/1.1 "Reem Kufi",sans-serif;margin:0 0 6px}
+.lead{color:var(--mut);margin:0 0 20px;max-width:65ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.pri{background:var(--palm);color:#fff;font-weight:700}
+.ghost{background:var(--sand);color:var(--ink)}
+.danger{background:var(--date);color:#fff;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.fig{position:relative;height:160px;border-radius:12px;background:var(--palm2);overflow:hidden}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.verdict{border-radius:16px;padding:20px;margin-top:16px;display:none}
+.verdict.ok{display:block;background:var(--palm2)}.verdict.bad{display:block;background:var(--date2)}
+.verdict b{font:700 clamp(26px,4vw,36px)/1.1 "Reem Kufi",sans-serif;display:block}
+.meter{height:10px;border-radius:9px;background:var(--line);margin:10px 0 4px;overflow:hidden}.meter i{display:block;height:100%;background:var(--palm)}
+.bad .meter i{background:var(--date)}
+.small{font-size:13px;color:var(--mut)}
+select,input[type=file]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 10px;max-width:100%}
+.palms{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.palms button{aspect-ratio:1;padding:0;min-height:0;background:var(--palm2);border:2px solid transparent;display:grid;place-items:center}
+.palms button svg{width:70%;height:70%}
+.palms button.sus{background:var(--date2);border-color:var(--date)}.palms button.u{background:transparent;border:2px dashed var(--line);color:var(--mut)!important}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:20px;background:#f2b84b33;color:light-dark(#7a5300,#f2b84b);vertical-align:middle;margin-inline-start:8px}
+.badge.live{background:var(--palm2);color:var(--palm)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:14px}.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-inline-end:6px;vertical-align:-2px}
+.dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}@media(max-width:760px){.dash{grid-template-columns:minmax(0,1fr)}}
+.mini{list-style:none;padding:0;margin:8px 0 0}.mini li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+input[type=url],input[type=number]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 10px;width:100%}
+.prog{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:10px;display:none}.prog i{display:block;height:100%;width:0;background:var(--palm);transition:width .2s linear}
+.formula{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:var(--palm2);border-radius:10px;padding:10px 12px;overflow-x:auto}
+.palms button.sel{border-color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{font:700 clamp(22px,3vw,30px)/1 "Reem Kufi",sans-serif;display:block}
+.map{width:100%;height:auto;border-radius:14px;background:var(--sand);display:block}
+.alerts{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.alerts li{background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--date);border-radius:10px;padding:10px 12px}
+.ringbox{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:700px){.ringbox{grid-template-columns:minmax(0,1fr)}}
+.mic{display:grid;grid-template-columns:5em minmax(0,1fr) 3em;gap:8px;align-items:center;margin:6px 0}
+.mic .meter{margin:0}
+.toggle{display:flex;gap:8px;align-items:center;min-height:44px}
+.toggle input{width:22px;height:22px}
+table{width:100%;border-collapse:collapse}th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line)}
+.pill{display:inline-block;padding:2px 10px;border-radius:20px;font-size:13px;font-weight:700}
+.pill.bad{background:var(--date2);color:var(--date)}.pill.ok{background:var(--palm2);color:var(--palm)}
+dialog{border:0;border-radius:18px;background:var(--card);color:var(--ink);max-width:400px;padding:22px}
+dialog::backdrop{background:#0008}
+.note{font-size:13px;color:var(--mut);margin-top:14px}
+@media(max-width:600px){nav{position:fixed;bottom:0;left:0;right:0;margin:0;background:var(--palm);padding:8px;z-index:5;justify-content:space-around}nav a{padding:8px 10px;font-size:14px}.palms{grid-template-columns:repeat(6,minmax(0,1fr))}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{border:0;padding:3px 0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@keyframes pulse{0%{r:6;opacity:.9}100%{r:40;opacity:0}}
+.pulse{animation:pulse 1.8s ease-out infinite}
+</style>
+</head>
+<body>
+<header>
+ <div class="top">
+  <div class="brand">
+   <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#ffffff22"/><path d="M22 40V20" stroke="#e9d9b6" stroke-width="3"/><path d="M22 20c-8-6-14-4-17 0 5-2 11-2 17 0zm0 0c8-6 14-4 17 0-5-2-11-2-17 0zm0 0c-4-8-9-10-13-9 5 1 9 4 13 9zm0 0c4-8 9-10 13-9-5 1-9 4-13 9z" fill="#9bd3a7"/><circle cx="22" cy="30" r="7" fill="none" stroke="#f2b84b" stroke-width="2.5"/></svg>
+   <div><h1 data-i="name">حامي الغرس</h1><p data-i="tag">اسمع الخطر.. احمِ النخلة ومياهنا وهواءنا</p></div>
+  </div>
+  <button class="lang" id="langBtn">English</button>
+ </div>
+ <nav id="nav">
+  <a href="#home" data-v="home" data-i="nHome">الرئيسية</a>
+  <a href="#scan" data-v="scan" data-i="nScan">الفحص</a>
+  <a href="#farm" data-v="farm" data-i="nFarm">المزرعة</a>
+  <a href="#region" data-v="region" data-i="nRegion">إنذار المنطقة</a>
+  <a href="#ring" data-v="ring" data-i="nRing">الحلقة الذكية</a>
+  <a href="#impact" data-v="impact" data-i="nImpact">الأثر البيئي</a>
+  <a href="#history" data-v="history" data-i="nHist">السجل</a>
+ </nav>
+</header>
+<main>
+<section class="view" id="v-home">
+ <h2 data-i="homeT">لوحة المزرعة</h2>
+ <p class="lead" data-i="homeL">حالة النخيل، آخر الفحوصات، التنبيهات، والأثر البيئي في مكان واحد.</p>
+ <div class="stats">
+  <div class="stat"><b id="dOk" style="color:var(--palm)">0</b><span class="small" data-i="stOk">سليمة</span></div>
+  <div class="stat"><b id="dSus" style="color:var(--date)">0</b><span class="small" data-i="stSus">إصابة مشتبه بها</span></div>
+  <div class="stat"><b id="dU">0</b><span class="small" data-i="stU">لم تُفحص</span></div>
+ </div>
+ <div class="dash">
+  <div class="card"><b data-i="recentT">آخر الفحوصات</b><ul class="mini" id="dRecent"></ul></div>
+  <div class="card"><b data-i="alertsT">التنبيهات</b> <span class="badge" data-i="simB">محاكاة</span><ul class="mini" id="dAlerts"></ul></div>
+  <div class="card"><b data-i="impT2">الأثر البيئي</b><p id="dImpact" style="margin:8px 0 0"></p><a href="#impact" class="small" data-i="seeCalc">طريقة الحساب ←</a></div>
+  <div class="card"><b data-i="modelT">نموذج الذكاء الاصطناعي</b><p id="dModel" style="margin:8px 0 0"></p><a href="#scan" class="small" data-i="goScan">افحص نخلة ←</a></div>
+ </div>
+</section>
+
+<section class="view" id="v-impact">
+ <h2 data-i="impT">الأثر البيئي (تقديري)</h2>
+ <p class="lead" data-i="impL">الأرقام هنا تُحسب من نتائج فحوصاتك ومن قيم مزرعتك التي تدخلها. لا توجد أرقام جاهزة أو مفترضة من عندنا.</p>
+ <div class="grid2">
+  <div class="card">
+   <b data-i="assumT">قيم المزرعة (افتراضات يدخلها المزارع)</b>
+   <label class="small" for="aPest" data-i="aPest" style="display:block;margin-top:12px">كمية محلول المبيد لكل نخلة في الرشّة (لتر)</label><input type="number" id="aPest" min="0" step="0.1" inputmode="decimal">
+   <label class="small" for="aWater" data-i="aWater" style="display:block;margin-top:12px">كمية الماء لكل نخلة في الرشّة (لتر)</label><input type="number" id="aWater" min="0" step="0.1" inputmode="decimal">
+   <label class="small" for="aRounds" data-i="aRounds" style="display:block;margin-top:12px">عدد جولات الرش في السنة</label><input type="number" id="aRounds" min="0" step="1" inputmode="numeric">
+  </div>
+  <div class="card">
+   <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="stat"><b id="iAvoid">0</b><span class="small" data-i="iAvoid">رشّات متجنَّبة في الجولة</span></div>
+    <div class="stat"><b id="iPest">—</b><span class="small" data-i="iPest">لتر مبيد موفّر / سنة</span></div>
+    <div class="stat"><b id="iWater">—</b><span class="small" data-i="iWater">لتر ماء موفّر / سنة</span></div>
+    <div class="stat"><b id="iShare">—</b><span class="small" data-i="iShare">من النخيل المفحوص لا يحتاج رش</span></div>
+   </div>
+   <p class="small" data-i="formulaT">طريقة الحساب:</p>
+   <div class="formula" dir="ltr">sprays avoided per round = palms scanned as healthy<br>pesticide saved / year = sprays avoided × litres per palm × rounds per year<br>water saved / year = sprays avoided × water per palm × rounds per year</div>
+   <p class="small" data-i="impNote">مقارنةً برش كل النخيل في كل جولة. النخيل غير المفحوص لا يُحسب. النتيجة تقدير يعتمد على دقة النموذج والقيم المدخلة.</p>
+  </div>
+ </div>
+</section>
+<section class="view" id="v-scan">
+ <h2 data-i="scanT">افحص النخلة</h2>
+ <p class="lead" data-i="scanL">سجّل صوت الجذع لمدة 10–20 ثانية، أو جرّب عيّنة جاهزة. الذكاء الاصطناعي يبحث عن نبضات صوت أكل اليرقات داخل الجذع ويتجاهل ضجيج الرياح.</p>
+ <div class="grid2">
+  <div class="card">
+   <div class="row" style="margin-bottom:12px">
+    <label for="palmSel" class="small" data-i="which">النخلة:</label>
+    <select id="palmSel"></select>
+   </div>
+   <div class="fig"><canvas id="wave"></canvas></div>
+   <div class="row" style="margin-top:14px">
+    <button class="pri" id="recBtn" data-i="rec">🎙 تسجيل 10 ثوانٍ</button>
+    <label class="ghost" style="display:inline-flex;align-items:center;border-radius:12px;padding:0 14px;min-height:44px;cursor:pointer"><span data-i="up">رفع ملف صوتي</span><input type="file" id="file" accept="audio/*" hidden></label>
+   </div>
+   <div class="prog" id="prog"><i></i></div>
+   <p class="small" id="status"></p>
+   <p class="small" id="engine"></p>
+  </div>
+  <div class="card">
+   <b data-i="modelT">نموذج الذكاء الاصطناعي</b> <span class="badge" id="mBadge"></span>
+   <label class="small" for="mUrl" data-i="mUrlL" style="display:block;margin-top:8px">رابط نموذج Teachable Machine (Audio):</label>
+   <div class="row" style="flex-wrap:nowrap"><input type="url" id="mUrl" placeholder="https://teachablemachine.withgoogle.com/models/XXXX/" dir="ltr"><button class="pri" id="mLoad" data-i="mLoad">تحميل</button></div>
+   <p class="small" id="mStatus"></p>
+   <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+   <b data-i="samples">عيّنات تجريبية</b> <span class="badge" data-i="synB">أصوات مولّدة</span>
+   <p class="small" data-i="samplesL">أصوات مولّدة للعرض: شغّلها وافحصها.</p>
+   <div class="row">
+    <button class="ghost" data-s="inf" data-i="sInf">يرقات + رياح</button>
+    <button class="ghost" data-s="wind" data-i="sWind">رياح قوية فقط</button>
+    <button class="ghost" data-s="bird" data-i="sBird">طيور + رياح</button>
+   </div>
+   <div class="verdict" id="verdict">
+    <b id="vTitle"></b>
+    <div class="meter"><i id="vBar"></i></div>
+    <span class="small" id="vConf"></span>
+    <p id="vAdvice" style="margin:10px 0 0"></p>
+   </div>
+  </div>
+ </div>
+ <p class="note" data-i="proto">نموذج أولي: الكاشف الحالي يعتمد على تحليل النبضات الصوتية، ويُستبدل بنموذج AI مدرّب على تسجيلات حقيقية.</p>
+</section>
+
+<section class="view" id="v-farm">
+ <h2 data-i="farmT">مزرعتي: ليوا، الحمرة</h2>
+ <p class="lead" data-i="farmL">كل مربع نخلة: أخضر سليمة، أحمر إصابة مشتبه بها، منقّط لم تُفحص. اضغط على نخلة لفحصها.</p>
+ <div class="stats">
+  <div class="stat"><b id="stOk" style="color:var(--palm)">0</b><span class="small" data-i="stOk">سليمة</span></div>
+  <div class="stat"><b id="stInf" style="color:var(--date)">0</b><span class="small" data-i="stSus">إصابة مشتبه بها</span></div>
+  <div class="stat"><b id="stU">48</b><span class="small" data-i="stU">لم تُفحص</span></div>
+ </div>
+ <div class="card"><div class="palms" id="palms"></div>
+  <div class="legend"><span><i style="background:var(--palm2);border:2px solid var(--palm)"></i><span data-i="stOk">سليمة</span></span><span><i style="background:var(--date2);border:2px solid var(--date)"></i><span data-i="stSus">إصابة مشتبه بها</span></span><span><i style="border:2px dashed var(--mut)"></i><span data-i="stU">لم تُفحص</span></span></div></div>
+ <p class="small" data-i="savedL">كل رشّة موفّرة = نخلة سليمة لم تُرش (مقارنة برش المزرعة كاملة): مبيد أقل يصل للمياه الجوفية والتربة والهواء، وماء رش أقل.</p>
+</section>
+
+<section class="view" id="v-region">
+ <h2><span data-i="regT">شبكة إنذار الظفرة</span><span class="badge" data-i="simB">محاكاة</span></h2>
+ <p class="lead" data-i="regL">عند تأكيد إصابة، تصل تنبيهات للمزارع ضمن 2 كم قبل أن تنتشر السوسة.</p>
+ <div class="grid2">
+  <div class="card"><svg class="map" id="map" viewBox="0 0 600 380" role="img" aria-label="Al Dhafra farms map"></svg>
+   <div class="row" style="margin-top:12px"><button class="danger" id="simOut" data-i="sim">محاكاة إصابة جديدة</button><button class="ghost" id="resetMap" data-i="reset">إعادة</button></div>
+  </div>
+  <div class="card"><b data-i="alertsT">التنبيهات</b><ul class="alerts" id="alerts" style="margin-top:10px"></ul></div>
+ </div>
+ <p class="note" data-i="mapNote">مواقع المزارع على الخريطة توضيحية.</p>
+</section>
+
+<section class="view" id="v-ring">
+ <h2><span data-i="ringT">الحلقة الذكية: محاكاة</span><span class="badge" data-i="simB">محاكاة</span></h2>
+ <p class="lead" data-i="ringL">المرحلة الثانية: حلقة حول الجذع بدون حفر، فيها 4 ميكروفونات. الرياح تصل للأربعة بنفس القوة فتُلغى، أما اليرقات فتظهر في جهة واحدة.</p>
+ <div class="card ringbox">
+  <svg viewBox="0 0 300 300" id="ring" role="img" aria-label="Ring cross-section"></svg>
+  <div>
+   <div id="mics"></div>
+   <label class="toggle"><input type="checkbox" id="windT"><span data-i="windOn">رياح قوية</span></label>
+   <div class="row"><label class="small" for="sideSel" data-i="larvae">مكان اليرقات:</label>
+    <select id="sideSel"><option value="-1" data-i="none">لا يوجد</option><option value="0" data-i="N">شمال</option><option value="1" data-i="E">شرق</option><option value="2" data-i="S">جنوب</option><option value="3" data-i="W">غرب</option></select></div>
+   <p id="ringRes" style="font-weight:700;margin:12px 0"></p>
+   <button class="danger" id="sprayBtn" disabled data-i="spray">رش الجهة المصابة</button>
+  </div>
+ </div>
+</section>
+
+<section class="view" id="v-history">
+ <h2 data-i="histT">سجل الفحوصات</h2>
+ <p class="lead" data-i="histL">كل فحص يُحفظ مع التاريخ والنتيجة.</p>
+ <div class="card"><table class="stack"><thead><tr><th data-i="hTime">الوقت</th><th data-i="hPalm">النخلة</th><th data-i="hRes">النتيجة</th><th data-i="hConf">الثقة</th></tr></thead><tbody id="hist"></tbody></table>
+ <p class="small" id="histEmpty" data-i="empty">لا توجد فحوصات بعد. ابدأ من صفحة الفحص.</p></div>
+</section>
+</main>
+
+<dialog id="dlg"><p id="dlgTxt"></p><div class="row"><button class="danger" id="dlgYes" data-i="yes">تأكيد الرش</button><button class="ghost" id="dlgNo" data-i="no">إلغاء</button></div></dialog>
+
+<script>
+{
+const T={ar:{name:"حامي الغرس",tag:"اسمع الخطر.. احمِ النخلة ومياهنا وهواءنا",nScan:"الفحص",nFarm:"المزرعة",nRegion:"إنذار المنطقة",nRing:"الحلقة الذكية",nHist:"السجل",scanT:"افحص النخلة",scanL:"سجّل صوت الجذع لمدة 10–20 ثانية، أو جرّب عيّنة جاهزة. الذكاء الاصطناعي يبحث عن نبضات صوت أكل اليرقات داخل الجذع ويتجاهل ضجيج الرياح.",which:"النخلة:",rec:"🎙 تسجيل 10 ثوانٍ",up:"رفع ملف صوتي",samples:"عيّنات تجريبية",samplesL:"أصوات مولّدة للعرض: شغّلها وافحصها.",sInf:"يرقات + رياح",sWind:"رياح قوية فقط",sBird:"طيور + رياح",proto:"نموذج أولي: الكاشف الحالي يعتمد على تحليل النبضات الصوتية، ويُستبدل بنموذج AI مدرّب على تسجيلات حقيقية.",farmT:"مزرعتي: ليوا",farmL:"كل مربع نخلة: أخضر سليمة، أحمر إصابة مشتبه بها، منقّط لم تُفحص. اضغط على نخلة لفحصها.",stT:"نخلة",stI:"مصابة",stS:"رشّات موفّرة",savedL:"كل رشّة موفّرة = نخلة سليمة لم تُرش (مقارنة برش المزرعة كاملة): مبيد أقل يصل للمياه الجوفية والتربة والهواء، وماء رش أقل.",regT:"شبكة إنذار الظفرة",regL:"عند تأكيد إصابة، تصل تنبيهات للمزارع ضمن 2 كم قبل أن تنتشر السوسة.",sim:"محاكاة إصابة جديدة",reset:"إعادة",alertsT:"التنبيهات",mapNote:"مواقع المزارع على الخريطة توضيحية.",ringT:"الحلقة الذكية: محاكاة",ringL:"المرحلة الثانية: حلقة حول الجذع بدون حفر، فيها 4 ميكروفونات. الرياح تصل للأربعة بنفس القوة فتُلغى، أما اليرقات فتظهر في جهة واحدة.",windOn:"رياح قوية",larvae:"مكان اليرقات:",none:"لا يوجد",N:"شمال",E:"شرق",S:"جنوب",W:"غرب",spray:"رش الجهة المصابة",histT:"سجل الفحوصات",histL:"كل فحص يُحفظ مع التاريخ والنتيجة.",hTime:"الوقت",hPalm:"النخلة",hRes:"النتيجة",hConf:"الثقة",empty:"لا توجد فحوصات بعد. ابدأ من صفحة الفحص.",yes:"تأكيد الرش",no:"إلغاء",
+nHome:"الرئيسية",nImpact:"الأثر البيئي",homeT:"لوحة المزرعة",homeL:"حالة النخيل، آخر الفحوصات، التنبيهات، والأثر البيئي في مكان واحد.",stOk:"سليمة",stSus:"إصابة مشتبه بها",stU:"لم تُفحص",recentT:"آخر الفحوصات",simB:"محاكاة",synB:"أصوات مولّدة",impT2:"الأثر البيئي",seeCalc:"طريقة الحساب ←",modelT:"نموذج الذكاء الاصطناعي",goScan:"افحص نخلة ←",impT:"الأثر البيئي (تقديري)",impL:"الأرقام هنا تُحسب من نتائج فحوصاتك ومن قيم مزرعتك التي تدخلها. لا توجد أرقام جاهزة أو مفترضة من عندنا.",assumT:"قيم المزرعة (افتراضات يدخلها المزارع)",aPest:"كمية محلول المبيد لكل نخلة في الرشّة (لتر)",aWater:"كمية الماء لكل نخلة في الرشّة (لتر)",aRounds:"عدد جولات الرش في السنة",iAvoid:"رشّات متجنَّبة في الجولة",iPest:"لتر مبيد موفّر / سنة",iWater:"لتر ماء موفّر / سنة",iShare:"من النخيل المفحوص لا يحتاج رش",formulaT:"طريقة الحساب:",impNote:"مقارنةً برش كل النخيل في كل جولة. النخيل غير المفحوص لا يُحسب. النتيجة تقدير يعتمد على دقة النموذج والقيم المدخلة.",mUrlL:"رابط نموذج Teachable Machine (Audio):",mLoad:"تحميل",mNone:"غير محمّل: الفحص يستخدم تحليل الإشارة (نموذج أولي، غير مدرّب).",mLoading:"جاري تحميل النموذج…",mOk:"النموذج جاهز. الفئات:",mErr:"تعذّر تحميل النموذج. تأكد من الرابط ومن فتح الصفحة على رابط https (الميكروفون والتحميل لا يعملان داخل معاينة Claude).",bLive:"نموذج مدرّب",bProto:"تحليل إشارة",eTm:"المحرك: نموذج Teachable Machine المدرّب",eSig:"المحرك: تحليل نبضات الإشارة (نموذج أولي، ليس نموذجاً مدرّباً)",eSyn:"المصدر: صوت مولّد للعرض، ليس تسجيلاً حقيقياً",listening:"يستمع… ضع الجوال ملاصقاً للجذع",sus:"إصابة مشتبه بها: نشاط يرقات",noScans:"لا توجد فحوصات بعد.",noAlerts:"لا توجد تنبيهات.",impEmpty:"أدخل قيم مزرعتك في صفحة الأثر البيئي.",avoidTxt:"رشّة يمكن تجنّبها في كل جولة (نخيل فُحص وظهر سليماً).",score:"النتيجة",
+palm:"نخلة",inf:"مصابة: نشاط يرقات",ok:"سليمة",conf:"الثقة",advInf:"افحص الجذع قرب مكان الصوت، وتواصل مع مركز خدمات المزارعين لعلاج هذه النخلة فقط بدل رش المزرعة، حمايةً للمياه الجوفية والهواء. تم إرسال تنبيه للمزارع المجاورة.",advOk:"لا يوجد نشاط يرقات، فلا حاجة للرش: مبيد وماء موفّران. أعد الفحص بعد أسبوعين.",analyzing:"جاري التحليل…",recording:"جاري التسجيل… ضع الجوال على الجذع",noMic:"الميكروفون غير متاح هنا. استخدم رفع ملف صوتي أو العيّنات.",playing:"تشغيل العيّنة وتحليلها…",pulses:"نبضة/ث",windNoise:"رياح",farm:"مزرعة",alertNew:"إصابة مؤكدة في",alertNear:"تنبيه: إصابة على بعد",km:"كم",fromYou:"من مزرعتك. افحص نخيلك.",ringNone:"لا توجد إصابة. الرياح أُلغيت.",ringNoneCalm:"لا توجد إصابة.",ringFound:"إصابة في الجهة:",confirmSpray:"رش جهة {s} من النخلة رقم 12 فقط؟ الكمية أقل بكثير من رش المزرعة كاملة.",sprayed:"تم الرش الموضعي ✓",mine:"مزرعتي"},
+en:{name:"Hami Al-Ghars",tag:"Hear the threat. Save the palm. Protect our water and air.",nScan:"Scan",nFarm:"Farm",nRegion:"Region alerts",nRing:"Smart ring",nHist:"History",scanT:"Scan a palm",scanL:"Record the trunk for 10–20 seconds, or try a ready sample. The AI looks for the clicking pulses of larvae feeding inside the trunk and ignores wind noise.",which:"Palm:",rec:"🎙 Record 10 s",up:"Upload audio",samples:"Demo samples",samplesL:"Generated sounds for the demo: play and scan.",sInf:"Larvae + wind",sWind:"Strong wind only",sBird:"Birds + wind",proto:"Prototype: the current detector analyses acoustic pulses and will be replaced by an AI model trained on real recordings.",farmT:"My farm: Liwa",farmL:"Each tile is a palm: green healthy, red suspected infestation, dashed not scanned. Tap a palm to scan it.",stT:"palms",stI:"infested",stS:"sprays saved",savedL:"Each spray saved = a healthy palm not sprayed, compared with spraying the whole farm: less pesticide reaching groundwater, soil and air, and less spraying water.",regT:"Al Dhafra alert network",regL:"When an infestation is confirmed, farms within 2 km are alerted before the weevil spreads.",sim:"Simulate new case",reset:"Reset",alertsT:"Alerts",mapNote:"Farm positions on the map are illustrative.",ringT:"Smart ring: simulation",ringL:"Phase 2: a no-drill ring around the trunk with 4 microphones. Wind reaches all four equally and cancels out; larvae show up on one side.",windOn:"Strong wind",larvae:"Larvae location:",none:"None",N:"North",E:"East",S:"South",W:"West",spray:"Spray infected side",histT:"Scan history",histL:"Every scan is saved with its time and result.",hTime:"Time",hPalm:"Palm",hRes:"Result",hConf:"Confidence",empty:"No scans yet. Start from the Scan page.",yes:"Confirm spray",no:"Cancel",
+nHome:"Dashboard",nImpact:"Impact",homeT:"Farm dashboard",homeL:"Palm health, recent scans, alerts and environmental impact in one place.",stOk:"Healthy",stSus:"Suspected infestation",stU:"Not scanned",recentT:"Recent scans",simB:"Simulation",synB:"Generated sounds",impT2:"Environmental impact",seeCalc:"How it is calculated →",modelT:"AI model",goScan:"Scan a palm →",impT:"Environmental impact (estimate)",impL:"These numbers come from your scan results and your own farm values. We add no ready-made or assumed figures.",assumT:"Farm values (assumptions entered by the farmer)",aPest:"Pesticide mix per palm per spray (litres)",aWater:"Water per palm per spray (litres)",aRounds:"Spraying rounds per year",iAvoid:"sprays avoided per round",iPest:"litres of pesticide mix saved / year",iWater:"litres of water saved / year",iShare:"of scanned palms need no spray",formulaT:"How it is calculated:",impNote:"Compared with spraying every palm each round. Unscanned palms are not counted. The result is an estimate that depends on model accuracy and the values entered.",mUrlL:"Teachable Machine audio model URL:",mLoad:"Load",mNone:"Not loaded: scans use signal analysis (prototype, not a trained model).",mLoading:"Loading model…",mOk:"Model ready. Classes:",mErr:"Could not load the model. Check the URL and open the app from an https link (mic and model loading are blocked inside the Claude preview).",bLive:"Trained model",bProto:"Signal analysis",eTm:"Engine: trained Teachable Machine model",eSig:"Engine: signal pulse analysis (prototype, not a trained model)",eSyn:"Source: generated demo sound, not a real recording",listening:"Listening… hold the phone against the trunk",sus:"Suspected infestation: larval activity",noScans:"No scans yet.",noAlerts:"No alerts.",impEmpty:"Enter your farm values on the Impact page.",avoidTxt:"sprays that can be avoided each round (palms scanned as healthy).",score:"Score",
+palm:"Palm",inf:"Infested: larval activity",ok:"Healthy",conf:"Confidence",advInf:"Inspect the trunk near the sound and contact the Farmers' Services Centre to treat this palm only, not the whole farm, protecting groundwater and air. Nearby farms have been alerted.",advOk:"No larval activity, so no spraying needed: pesticide and water saved. Scan again in two weeks.",analyzing:"Analysing…",recording:"Recording… hold the phone against the trunk",noMic:"Microphone isn't available here. Upload an audio file or use the samples.",playing:"Playing sample and analysing…",pulses:"pulses/s",windNoise:"wind",farm:"Farm",alertNew:"Confirmed case at",alertNear:"Alert: case",km:"km",fromYou:"from your farm. Check your palms.",ringNone:"No infestation. Wind cancelled.",ringNoneCalm:"No infestation.",ringFound:"Infestation on side:",confirmSpray:"Spray only the {s} side of palm #12? Far less chemical than spraying the whole farm.",sprayed:"Targeted spray done ✓",mine:"My farm"}};
+let L="ar";const t=k=>T[L][k]??k;
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+// ---------- state ----------
+const N=48;let palms=(store.get("hg2_palms",null)||Array.from({length:N},(_,i)=>({id:i+1,s:"u"})));
+let hist=store.get("hg_hist",[]);let sel=1;
+function save(){store.set("hg2_palms",palms);store.set("hg_hist",hist)}
+
+// ---------- i18n ----------
+function applyLang(){document.documentElement.lang=L;document.documentElement.dir=L==="ar"?"rtl":"ltr";
+ document.querySelectorAll("[data-i]").forEach(e=>{e.textContent=t(e.dataset.i)});$("langBtn").textContent=L==="ar"?"English":"العربية";renderAll()}
+$("langBtn").onclick=()=>{L=L==="ar"?"en":"ar";store.set("hg_lang",L);applyLang()};
+
+// ---------- routing ----------
+function route(){const v=(location.hash||"#home").slice(1);const ok=["scan","farm","region","ring","history","home","impact"].includes(v)?v:"home";
+ document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+ok));document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===ok));if(ok==="ring")drawRing()}
+addEventListener("hashchange",route);
+
+// ---------- audio synthesis ----------
+const SR=16000;
+function rnd(){return Math.random()*2-1}
+function synth(kind){const n=SR*8,x=new Float32Array(n);let lp=0,g=0;
+ const windAmp=kind==="wind"?0.9:0.35;
+ for(let i=0;i<n;i++){g=0.6+0.4*Math.sin(i/SR*0.9)+0.25*Math.sin(i/SR*2.7);lp+=0.02*(rnd()-lp);x[i]=lp*windAmp*g*3}
+ if(kind==="inf"){let tt=0.2;while(tt<7.8){const burst=Math.random()<0.3;const k=burst?3+Math.floor(Math.random()*4):1;
+  for(let b=0;b<k;b++){const s=Math.floor((tt+b*0.03)*SR);const len=Math.floor(SR*0.004);const amp=0.25+Math.random()*0.35;
+   for(let j=0;j<len&&s+j<n;j++)x[s+j]+=amp*rnd()*Math.exp(-j/(len/4))}
+  tt+=0.12+Math.random()*0.35}}
+ if(kind==="bird"){for(let c=0;c<6;c++){const s=Math.floor((0.5+c*1.2)*SR),len=Math.floor(SR*0.35),f0=2500+Math.random()*1500;let ph=0;
+  for(let j=0;j<len&&s+j<n;j++){const f=f0+800*Math.sin(j/len*Math.PI*3);ph+=2*Math.PI*f/SR;x[s+j]+=0.18*Math.sin(ph)*Math.sin(Math.PI*j/len)}}}
+ return x}
+
+// ---------- detector ----------
+function analyse(x,sr){
+ const hp=new Float32Array(x.length);for(let i=2;i<x.length;i++)hp[i]=x[i]-2*x[i-1]+x[i-2];
+ const fl=Math.max(1,Math.floor(sr*0.002)),F=Math.floor(x.length/fl),e=new Float32Array(F);
+ let eLow=0,eHi=0;for(let i=0;i<x.length;i++){eLow+=x[i]*x[i];eHi+=hp[i]*hp[i]}
+ for(let f=0;f<F;f++){let s=0;for(let j=0;j<fl;j++){const v=hp[f*fl+j];s+=v*v}e[f]=s/fl}
+ const sorted=Array.from(e).sort((a,b)=>a-b);const med=sorted[Math.floor(F/2)]||1e-9;const thr=med*25+1e-9;
+ let count=0,last=-99;for(let f=1;f<F;f++){if(e[f]>thr&&e[f-1]<=thr&&f-last>5){count++;last=f}}
+ // sustained tones (birds) raise many consecutive frames: penalise long runs
+ let run=0,longRuns=0;for(let f=0;f<F;f++){if(e[f]>thr){run++}else{if(run>40)longRuns++;run=0}}
+ const dur=x.length/sr;const rate=Math.max(0,count-longRuns*8)/dur;
+ const p=1/(1+Math.exp(-(rate-2)*1.6));
+ return{rate,p,inf:p>=0.5,wind:Math.min(1,eLow/(eHi+1e-9)/40)}}
+
+// ---------- waveform ----------
+let lastWave=null;
+function drawWave(x){lastWave=x||lastWave;const c=$("wave"),W=c.clientWidth,H=c.clientHeight;if(!W)return;c.width=W*devicePixelRatio;c.height=H*devicePixelRatio;
+ const g=c.getContext("2d");g.scale(devicePixelRatio,devicePixelRatio);g.clearRect(0,0,W,H);if(!lastWave)return;
+ const d=lastWave,step=Math.max(1,Math.floor(d.length/W));let mx=1e-6;for(let i=0;i<d.length;i+=7)mx=Math.max(mx,Math.abs(d[i]));
+ g.strokeStyle=matchMedia("(prefers-color-scheme: dark)").matches&&document.documentElement.dataset.theme!=="light"?"#6fbf8a":"#1f5134";g.lineWidth=1;g.beginPath();
+ for(let px=0;px<W;px++){let a=0;for(let j=0;j<step;j++)a=Math.max(a,Math.abs(d[px*step+j]||0));const h=a/mx*(H/2-6);g.moveTo(px,H/2-h);g.lineTo(px,H/2+h)}g.stroke()}
+const wro=new ResizeObserver(()=>drawWave());wro.observe($("wave"));
+
+function showResult(r,src){const v=$("verdict");v.className="verdict "+(r.inf?"bad":"ok");
+ const conf=Math.round((r.inf?r.p:1-r.p)*100);$("vTitle").textContent=r.inf?t("sus"):t("ok");$("vBar").style.width=conf+"%";
+ $("vConf").textContent=src==="tm"?`${t("conf")}: ${conf}%`+(r.scores?" · "+r.scores:""):`${t("score")}: ${conf}% · ${r.rate.toFixed(1)} ${t("pulses")}`;$("vAdvice").textContent=r.inf?t("advInf"):t("advOk");
+ $("engine").textContent=src==="tm"?t("eTm"):src==="syn"?t("eSyn")+" · "+t("eSig"):t("eSig");
+ const pm=palms.find(p=>p.id===sel);pm.s=r.inf?"sus":"ok";hist.unshift({t:Date.now(),palm:sel,inf:r.inf,conf,src});hist=hist.slice(0,50);save();renderAll();
+ if(r.inf)addRegionCase(0)}
+
+let actx=null;function ctx(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();return actx}
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{const x=synth(b.dataset.s);drawWave(x);$("status").textContent=t("playing");
+ try{const a=ctx();a.resume();const buf=a.createBuffer(1,x.length,SR);buf.copyToChannel(x,0);const s=a.createBufferSource();s.buffer=buf;s.connect(a.destination);s.start()}catch(e){}
+ setTimeout(()=>{showResult(analyse(x,SR),"syn");$("status").textContent=""},1200)});
+
+$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;$("status").textContent=t("analyzing");
+ try{const buf=await ctx().decodeAudioData(await f.arrayBuffer());const x=buf.getChannelData(0);drawWave(x);showResult(analyse(x,buf.sampleRate),"sig");$("status").textContent=""}catch(err){$("status").textContent="⚠ "+err.message}};
+
+$("recBtn").onclick=async()=>{if(tm){return tmScan()}try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false}});
+ const rec=new MediaRecorder(st),ch=[];rec.ondataavailable=e=>ch.push(e.data);$("status").textContent=t("recording");
+ rec.onstop=async()=>{st.getTracks().forEach(k=>k.stop());$("status").textContent=t("analyzing");const buf=await ctx().decodeAudioData(await new Blob(ch).arrayBuffer());const x=buf.getChannelData(0);drawWave(x);showResult(analyse(x,buf.sampleRate),"sig");$("status").textContent=""};
+ rec.start();setTimeout(()=>rec.stop(),10000)}catch(e){$("status").textContent=t("noMic")}};
+
+// ---------- farm ----------
+const palmSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V10" stroke="currentColor" stroke-width="2"/><path d="M12 10C8 6 4 7 2 9c4-1 7-1 10 1zm0 0c4-4 8-3 10-1-4-1-7-1-10 1zm0 0c-2-5-5-7-8-6 3 1 6 3 8 6zm0 0c2-5 5-7 8-6-3 1-6 3-8 6z" fill="currentColor"/></svg>';
+const SL={ok:"stOk",sus:"stSus",u:"stU"};
+function renderFarm(){$("palms").innerHTML=palms.map(p=>`<button class="${p.s} ${p.id===sel?"sel":""}" data-p="${p.id}" style="color:${p.s==="sus"?"var(--date)":"var(--palm)"}" aria-label="${t("palm")} ${p.id}: ${t(SL[p.s])}" title="${t("palm")} #${p.id}: ${t(SL[p.s])}">${palmSvg}</button>`).join("");
+ const c=k=>palms.filter(p=>p.s===k).length;$("stOk").textContent=c("ok");$("stInf").textContent=c("sus");$("stU").textContent=c("u");
+ $("palmSel").innerHTML=palms.map(p=>`<option value="${p.id}" ${p.id===sel?"selected":""}>${t("palm")} #${p.id} · ${t(SL[p.s])}</option>`).join("")}
+$("palms").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;sel=+b.dataset.p;renderFarm();location.hash="#scan"};
+$("palmSel").onchange=e=>{sel=+e.target.value;renderFarm()};
+
+// ---------- region ----------
+const farms=[{n:"مزرعتي",en:"My farm",x:300,y:200,me:1},{n:"الحمرة",en:"Hamim",x:250,y:150},{n:"محاضر الغربية",en:"West Mahadir",x:120,y:230},{n:"مزيرعة",en:"Mezaira'a",x:360,y:250},{n:"عرادة",en:"Arada",x:470,y:180},{n:"الخنور",en:"Al Khannour",x:200,y:290},{n:"قطوف",en:"Qatuf",x:420,y:110},{n:"المارية",en:"Al Mariya",x:540,y:280},{n:"طراق",en:"Tarraq",x:90,y:120},{n:"بدع الزقيبة",en:"Bida' Zuqaiba",x:330,y:90}];
+let cases=store.get("hg_cases",[]);let alerts=store.get("hg_alerts",[]);
+const SCALE=0.02;// px to km
+function addRegionCase(i){if(!cases.includes(i))cases.push(i);const f=farms[i];
+ farms.forEach((o,j)=>{if(j===i)return;const d=Math.hypot(o.x-f.x,o.y-f.y)*SCALE;if(d<=2)alerts.unshift({t:Date.now(),to:j,from:i,d:+d.toFixed(1)})});
+ alerts=alerts.slice(0,30);store.set("hg_cases",cases);store.set("hg_alerts",alerts);renderRegion()}
+function fn(f){return L==="ar"?f.n:f.en}
+function renderRegion(){const m=$("map");let s='<path d="M0 330 C120 300 200 360 300 330 S 480 290 600 320 L600 380 L0 380Z" fill="#00000010"/><path d="M0 60 C150 30 250 80 380 50 S 540 70 600 40" fill="none" stroke="#00000014" stroke-width="30"/>';
+ cases.forEach(i=>{const f=farms[i];s+=`<circle cx="${f.x}" cy="${f.y}" r="${2/SCALE}" fill="#b3261e14" stroke="#b3261e66" stroke-dasharray="4 4"/><circle cx="${f.x}" cy="${f.y}" r="6" fill="none" stroke="#b3261e" stroke-width="2" class="pulse"/>`});
+ farms.forEach((f,i)=>{const bad=cases.includes(i);s+=`<circle cx="${f.x}" cy="${f.y}" r="${f.me?11:8}" fill="${bad?"#b3261e":f.me?"#1f5134":"#3f7d55"}" stroke="#fff" stroke-width="2"/><text x="${f.x}" y="${f.y+26}" text-anchor="middle" font-size="13" fill="currentColor" style="font-family:inherit">${fn(f)}</text>`});
+ m.innerHTML=s;m.style.color="var(--ink)";
+ $("alerts").innerHTML=alerts.length?alerts.map(a=>`<li><b>${fn(farms[a.to])}</b><br><span class="small">${t("alertNear")} ${a.d} ${t("km")} (${fn(farms[a.from])}) ${t("fromYou")}</span></li>`).join(""):`<li style="border-inline-start-color:var(--palm)">—</li>`}
+$("simOut").onclick=()=>{const free=farms.map((_,i)=>i).filter(i=>!cases.includes(i));if(free.length)addRegionCase(free[Math.floor(Math.random()*free.length)])};
+$("resetMap").onclick=()=>{cases=[];alerts=[];palms.forEach(p=>p.s="u");hist=[];save();store.set("hg_cases",cases);store.set("hg_alerts",alerts);$("verdict").className="verdict";renderAll()};
+
+// ---------- ring ----------
+const sides=["N","E","S","W"];let lev=[0,0,0,0],timer=null,sprayed=false;
+function ringStep(){const wind=$("windT").checked,side=+$("sideSel").value;const base=wind?0.7:0.08;
+ lev=lev.map((v,i)=>{const target=base+Math.random()*0.08+(side===i?0.25+Math.random()*0.15:0)+(side>=0&&(i===(side+1)%4||i===(side+3)%4)?0.06:0);return v*0.5+target*0.5});
+ const mn=Math.min(...lev),diff=lev.map(v=>v-mn);const mxI=diff.indexOf(Math.max(...diff));const found=side>=0&&diff[mxI]>0.15;
+ $("mics").innerHTML=lev.map((v,i)=>`<div class="mic"><span class="small">${t(sides[i])}</span><div class="meter"><i style="width:${Math.min(100,v*100)}%;background:${found&&i===mxI?"var(--date)":"var(--palm)"}"></i></div><span class="small">${Math.min(100,Math.round(v*100))}</span></div>`).join("");
+ $("ringRes").textContent=sprayed?t("sprayed"):found?`${t("ringFound")} ${t(sides[mxI])}`:(wind?t("ringNone"):t("ringNoneCalm"));$("ringRes").style.color=found&&!sprayed?"var(--date)":"var(--palm)";
+ $("sprayBtn").disabled=!found||sprayed;$("sprayBtn").dataset.side=mxI;drawRing(found?mxI:-1)}
+function drawRing(hot=-1){const pos=[[150,40],[260,150],[150,260],[40,150]];let s=`<circle cx="150" cy="150" r="118" fill="none" stroke="#f2b84b" stroke-width="16"/><circle cx="150" cy="150" r="100" fill="#8a6a43"/><circle cx="150" cy="150" r="88" fill="#a8845a"/>`;
+ for(let k=0;k<6;k++)s+=`<circle cx="150" cy="150" r="${80-k*13}" fill="none" stroke="#7a5b38" stroke-opacity=".45"/>`;
+ if(hot>=0){const [hx,hy]=pos[hot];const cx=150+(hx-150)*0.45,cy=150+(hy-150)*0.45;s+=`<circle cx="${cx}" cy="${cy}" r="22" fill="#b3261e" fill-opacity=".55"/><circle cx="${cx}" cy="${cy}" r="6" fill="none" stroke="#b3261e" stroke-width="3" class="pulse"/>`}
+ pos.forEach(([x,y],i)=>{s+=`<circle cx="${x}" cy="${y}" r="13" fill="${hot===i?"#b3261e":"#1f5134"}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" fill="#fff">🎙</text>`});
+ if(sprayed&&hot<0)s+=`<text x="150" y="155" text-anchor="middle" font-size="16" fill="#fff">✓</text>`;$("ring").innerHTML=s}
+["windT","sideSel"].forEach(id=>$(id).addEventListener("change",()=>{sprayed=false;ringStep()}));
+$("sprayBtn").onclick=()=>{$("dlgTxt").textContent=t("confirmSpray").replace("{s}",t(sides[+$("sprayBtn").dataset.side]));$("dlg").showModal()};
+$("dlgYes").onclick=()=>{sprayed=true;$("sideSel").value="-1";$("dlg").close();ringStep()};$("dlgNo").onclick=()=>$("dlg").close();
+timer=setInterval(()=>{if($("v-ring").classList.contains("on"))ringStep()},400);
+
+// ---------- history ----------
+function renderHist(){$("histEmpty").style.display=hist.length?"none":"block";
+ $("hist").innerHTML=hist.map(h=>`<tr><td>${new Date(h.t).toLocaleString(L==="ar"?"ar-AE":"en-GB",{dateStyle:"short",timeStyle:"short"})}</td><td>#${h.palm}</td><td><span class="pill ${h.inf?"bad":"ok"}">${h.inf?t("inf"):t("ok")}</span></td><td>${h.conf}%</td></tr>`).join("")}
+
+// ---------- dashboard ----------
+function fmtT(ts){return new Date(ts).toLocaleString(L==="ar"?"ar-AE":"en-GB",{dateStyle:"short",timeStyle:"short"})}
+function renderHome(){const c=k=>palms.filter(p=>p.s===k).length;$("dOk").textContent=c("ok");$("dSus").textContent=c("sus");$("dU").textContent=c("u");
+ $("dRecent").innerHTML=hist.length?hist.slice(0,5).map(h=>`<li><span>#${h.palm} · ${fmtT(h.t)}</span><span class="pill ${h.inf?"bad":"ok"}">${h.inf?t("stSus"):t("ok")}</span></li>`).join(""):`<li class="small">${t("noScans")}</li>`;
+ $("dAlerts").innerHTML=alerts.length?alerts.slice(0,3).map(a=>`<li><span>${fn(farms[a.to])}</span><span class="small">${a.d} ${t("km")}</span></li>`).join(""):`<li class="small">${t("noAlerts")}</li>`;
+ const im=calcImpact();$("dImpact").textContent=im.pest==null?`${im.avoid} ${t("avoidTxt")} ${t("impEmpty")}`:`${im.avoid} ${t("avoidTxt")} ≈ ${im.pest} L · ${im.water} L / ${L==="ar"?"سنة":"year"}`;
+ $("dModel").textContent=tm?`${t("mOk")} ${tmLabels.join(", ")}`:t("mNone")}
+
+// ---------- impact ----------
+let A=store.get("hg_assume",{pest:"",water:"",rounds:""});
+function num(v){const n=parseFloat(v);return isFinite(n)&&n>=0?n:null}
+function calcImpact(){const avoid=palms.filter(p=>p.s==="ok").length,scanned=palms.filter(p=>p.s!=="u").length;const pe=num(A.pest),wa=num(A.water),ro=num(A.rounds);
+ const r1=x=>Math.round(x*10)/10;return{avoid,scanned,share:scanned?Math.round(avoid/scanned*100):null,pest:pe!=null&&ro!=null?r1(avoid*pe*ro):null,water:wa!=null&&ro!=null?r1(avoid*wa*ro):null}}
+function renderImpact(){const im=calcImpact();$("iAvoid").textContent=im.avoid;$("iPest").textContent=im.pest??"—";$("iWater").textContent=im.water??"—";$("iShare").textContent=im.share==null?"—":im.share+"%"}
+[["aPest","pest"],["aWater","water"],["aRounds","rounds"]].forEach(([id,k])=>{$(id).value=A[k];$(id).addEventListener("input",e=>{A[k]=e.target.value;store.set("hg_assume",A);renderImpact();renderHome()})});
+
+// ---------- Teachable Machine ----------
+let tm=null,tmLabels=[];
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(new Error("script "+src));document.head.appendChild(s)})}
+function setBadge(){$("mBadge").textContent=tm?t("bLive"):t("bProto");$("mBadge").className="badge"+(tm?" live":"");$("mStatus").textContent=tm?`${t("mOk")} ${tmLabels.join(", ")}`:t("mNone")}
+async function loadTM(url){url=url.trim();if(!url)return;if(!url.endsWith("/"))url+="/";$("mStatus").textContent=t("mLoading");
+ try{if(!window.speechCommands){await loadScript("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js");await loadScript("https://cdn.jsdelivr.net/npm/@tensorflow-models/speech-commands@0.4.0/dist/speech-commands.min.js")}
+  const r=speechCommands.create("BROWSER_FFT",undefined,url+"model.json",url+"metadata.json");await r.ensureModelLoaded();tm=r;tmLabels=r.wordLabels();store.set("hg_model",url)}
+ catch(e){tm=null;tmLabels=[];setBadge();$("mStatus").textContent=t("mErr");return}setBadge();renderHome()}
+$("mLoad").onclick=()=>loadTM($("mUrl").value);
+const INF_RE=/infest|larva|weevil|مصاب|يرق/i;
+async function tmScan(){const sums=new Array(tmLabels.length).fill(0);let n=0;const pr=$("prog"),bar=pr.firstElementChild;pr.style.display="block";bar.style.width="0";$("status").textContent=t("listening");
+ try{await tm.listen(res=>{res.scores.forEach((v,i)=>sums[i]+=v);n++},{probabilityThreshold:0,overlapFactor:0.5,includeSpectrogram:false,invokeCallbackOnNoiseAndUnknown:true})}catch(e){pr.style.display="none";$("status").textContent=t("noMic");return}
+ const t0=Date.now();const iv=setInterval(()=>{bar.style.width=Math.min(100,(Date.now()-t0)/100)+"%"},200);
+ await new Promise(ok=>setTimeout(ok,10000));clearInterval(iv);await tm.stopListening();pr.style.display="none";$("status").textContent="";
+ if(!n){$("status").textContent=t("noMic");return}
+ const avg=sums.map(v=>v/n);const ii=tmLabels.findIndex(l=>INF_RE.test(l));const best=avg.indexOf(Math.max(...avg));
+ const pInf=ii>=0?avg[ii]:0;const scores=tmLabels.map((l,i)=>`${l} ${Math.round(avg[i]*100)}%`).join(" · ");
+ showResult({inf:ii>=0&&best===ii,p:pInf,rate:0,scores},"tm")}
+$("mUrl").value=store.get("hg_model","");setBadge();if($("mUrl").value)loadTM($("mUrl").value);
+
+function renderAll(){renderFarm();renderRegion();renderHist();renderHome();renderImpact();if(!$("verdict").className.includes(" "))return}
+L=store.get("hg_lang","ar");applyLang();route();ringStep();
+}
+</script>
+</body>
+</html>
