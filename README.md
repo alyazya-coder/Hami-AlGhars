@@ -10,7 +10,7 @@ Date palm farmers in Liwa usually discover Red Palm Weevil infestations only whe
 
 No build step. The app is one file: `app/index.html`.
 
-- **Locally:** open `app/index.html` in Chrome or Safari. For microphone access, serve it over http(s), e.g. `python3 -m http.server` in the `app` folder, then open `http://localhost:8000`.
+- **Locally:** open `hami-alghars.html` in Chrome or Safari. For microphone access, serve it over http(s), e.g. `python3 -m http.server` in the `app` folder, then open `http://localhost:8000`.
 - **Public URL (GitHub Pages):** Settings → Pages → Source: *Deploy from a branch* → Branch `main`, folder `/ (root)` → Save. The app is then at `https://<user>.github.io/Hami-AlGhars/app/`.
 - **Connect the AI model:** on the Scan page, paste the Teachable Machine audio model URL (`https://teachablemachine.withgoogle.com/models/XXXX/`) and press Load. Name the infested class so it contains "Infested" (or "larva"/"weevil").
 
