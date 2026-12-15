@@ -141,6 +141,11 @@ dialog::backdrop{background:#0008}
    </div>
    <p class="small" data-i="formulaT">طريقة الحساب:</p>
    <div class="formula" dir="ltr">sprays avoided per round = palms scanned as healthy<br>pesticide saved / year = sprays avoided × litres per palm × rounds per year<br>water saved / year = sprays avoided × water per palm × rounds per year</div>
+   <div class="card" style="margin:12px 0;background:var(--card)">
+    <b>How to read these numbers / شرح الأرقام</b>
+    <p class="small">Enter the <strong>total spray mixture volume</strong> per palm (not pure pesticide concentrate), water volume per palm, and annual spraying rounds. The calculator compares a hypothetical blanket-spraying scenario against spraying only palms marked as suspected. These are <strong>scenario estimates, not measured savings</strong>. A scan does not establish that treatment is needed or effective; consult a qualified agricultural specialist.</p>
+    <p class="small" dir="rtl">أدخلي حجم <strong>محلول الرش الكامل</strong> لكل نخلة (وليس كمية المبيد المركز)، وكمية الماء وعدد جولات الرش السنوية. النتائج مقارنة افتراضية وليست وفراً تم قياسه. لا تُستخدم النتائج لتحديد جرعات المبيدات أو اتخاذ قرار علاجي دون مختص زراعي.</p>
+   </div>
    <p class="small" data-i="impNote">مقارنةً برش كل النخيل في كل جولة. النخيل غير المفحوص لا يُحسب. النتيجة تقدير يعتمد على دقة النموذج والقيم المدخلة.</p>
   </div>
  </div>
@@ -158,6 +163,14 @@ dialog::backdrop{background:#0008}
    <div class="row" style="margin-top:14px">
     <button class="pri" id="recBtn" data-i="rec">🎙 تسجيل 10 ثوانٍ</button>
     <label class="ghost" style="display:inline-flex;align-items:center;border-radius:12px;padding:0 14px;min-height:44px;cursor:pointer"><span data-i="up">رفع ملف صوتي</span><input type="file" id="file" accept="audio/*" hidden></label>
+   </div>
+   <div class="card" style="margin-top:14px;background:var(--card)">
+     <label for="palmPhoto" style="display:block;font-weight:700" id="photoLabel">📷 صورة النخلة (اختياري) / Palm photo (optional)</label>
+     <p class="small" id="photoNote">صورة داعمة فقط، وليست تشخيصاً بالذكاء الاصطناعي. / Supporting evidence only; not an AI image diagnosis.</p>
+     <input id="palmPhoto" type="file" accept="image/*" capture="environment" aria-label="Optional palm photo">
+     <img id="photoPreview" alt="Palm photo preview" style="display:none;max-width:100%;max-height:230px;object-fit:contain;border-radius:10px;margin-top:10px">
+     <button type="button" class="ghost" id="photoClear" style="display:none;margin-top:8px">Remove photo / إزالة الصورة</button>
+     <p class="small" id="photoStatus">The photo stays in this browser session and is not uploaded or analysed. / الصورة تبقى في المتصفح ولا تُرفع أو تُحلّل.</p>
    </div>
    <div class="prog" id="prog"><i></i></div>
    <p class="small" id="status"></p>
@@ -215,6 +228,11 @@ dialog::backdrop{background:#0008}
 <section class="view" id="v-ring">
  <h2><span data-i="ringT">الحلقة الذكية: محاكاة</span><span class="badge" data-i="simB">محاكاة</span></h2>
  <p class="lead" data-i="ringL">المرحلة الثانية: حلقة حول الجذع بدون حفر، فيها 4 ميكروفونات. الرياح تصل للأربعة بنفس القوة فتُلغى، أما اليرقات فتظهر في جهة واحدة.</p>
+  <div class="card" id="ringPlacement" style="margin-bottom:14px">
+   <b>🌴 Proposed ring placement / موقع الحلقة المقترح</b>
+   <p class="small">The adjustable ring wraps around the <strong>outside of the palm trunk</strong>, with four microphones facing the trunk at north, east, south and west. The drawing below is a <strong>top-down cross-section</strong>, not a side view. Placement height and detection performance have not been field-validated.</p>
+   <p class="small" dir="rtl">تلتف الحلقة حول <strong>السطح الخارجي لجذع النخلة</strong>، وتتوزع أربعة ميكروفونات حوله. الرسم أدناه مقطع عرضي من الأعلى، وليس منظرًا جانبيًا. ارتفاع التركيب وفعالية الكشف لم يُختبرا ميدانيًا بعد.</p>
+  </div>
  <div class="card ringbox">
   <svg viewBox="0 0 300 300" id="ring" role="img" aria-label="Ring cross-section"></svg>
   <div>
@@ -248,6 +266,23 @@ nHome:"Dashboard",nImpact:"Impact",homeT:"Farm dashboard",homeL:"Palm health, re
 palm:"Palm",inf:"Infested: larval activity",ok:"Healthy",conf:"Confidence",advInf:"Inspect the trunk near the sound and contact the Farmers' Services Centre to treat this palm only, not the whole farm, protecting groundwater and air. Nearby farms have been alerted.",advOk:"No larval activity, so no spraying needed: pesticide and water saved. Scan again in two weeks.",analyzing:"Analysing…",recording:"Recording… hold the phone against the trunk",noMic:"Microphone isn't available here. Upload an audio file or use the samples.",playing:"Playing sample and analysing…",pulses:"pulses/s",windNoise:"wind",farm:"Farm",alertNew:"Confirmed case at",alertNear:"Alert: case",km:"km",fromYou:"from your farm. Check your palms.",ringNone:"No infestation. Wind cancelled.",ringNoneCalm:"No infestation.",ringFound:"Infestation on side:",confirmSpray:"Spray only the {s} side of palm #12? Far less chemical than spraying the whole farm.",sprayed:"Targeted spray done ✓",mine:"My farm"}};
 let L="ar";const t=k=>T[L][k]??k;
 const $=id=>document.getElementById(id);
+// Optional photo evidence: preview only; no upload, AI inference, or persistent storage.
+let palmPhotoObjectUrl=null;
+const photoInput=document.getElementById('palmPhoto');
+photoInput.addEventListener('change',()=>{
+ const f=photoInput.files&&photoInput.files[0];
+ if(palmPhotoObjectUrl){URL.revokeObjectURL(palmPhotoObjectUrl);palmPhotoObjectUrl=null;}
+ const preview=document.getElementById('photoPreview'),clear=document.getElementById('photoClear');
+ if(!f){preview.style.display='none';clear.style.display='none';return;}
+ if(!f.type.startsWith('image/')){photoInput.value='';alert('Please select an image / اختاري صورة');return;}
+ palmPhotoObjectUrl=URL.createObjectURL(f);preview.src=palmPhotoObjectUrl;
+ preview.style.display='block';clear.style.display='inline-flex';
+});
+document.getElementById('photoClear').addEventListener('click',()=>{
+ photoInput.value='';document.getElementById('photoPreview').removeAttribute('src');
+ document.getElementById('photoPreview').style.display='none';document.getElementById('photoClear').style.display='none';
+ if(palmPhotoObjectUrl){URL.revokeObjectURL(palmPhotoObjectUrl);palmPhotoObjectUrl=null;}
+});
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 // ---------- state ----------
