@@ -137,11 +137,11 @@ Two users from UAE University tested the prototype:
 | Ring microphone indicators unclear | Values labelled as simulated relative levels with explanation | Yes |
 | Ring placement unclear | Side-view and top-down illustrations, N/E/S/W labels, future-testing list | Yes |
 | Photo feature requested | Photo attach (earlier version) improved: preview, replace, remove, saved with the scan, shown in farm and history | Yes (browser tests) |
-| Field testing needed | Not done yet — see roadmap | — |
 
-Remaining limitation: **no field validation on real palms**.
+User testing: Our working MVP was tested by two users with agricultural backgrounds and improved based on their feedback. Scientific field validation is the next development stage.
 
-## 11. Future development and field validation
+
+## 11. Future development and Expansion
 
 - Collect labelled recordings from real date palms (with growers' consent and specialist confirmation).
 - Train and independently evaluate an acoustic classification model on held-out recordings.
