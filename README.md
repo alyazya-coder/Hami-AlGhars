@@ -1,55 +1,181 @@
 # Hami Al-Ghars | حامي الغرس
 
 **Hear the threat. Save the palm. Protect our water and air.**
+**اسمع الخطر.. احمِ النخلة ومياهنا وهواءنا**
 
-AI-powered early detection of the Red Palm Weevil to protect Al Dhafra's date palms, water, soil, and air. Developed for TATWEER Hackathon 2026 (Track 1: Environment).
+TATWEER Hackathon 2026 — **Environment Track** · United Arab Emirates University
 
-Date palm farmers in Liwa usually discover Red Palm Weevil infestations only when a palm is badly damaged, so whole farms are sprayed again and again. Hami Al-Ghars lets a farmer record a palm trunk for 10 seconds and get a result, so only suspected palms are treated, reducing pesticide reaching groundwater, soil and air, and saving spraying water.
+- **Live MVP:** https://alyazya-coder.github.io/Hami-AlGhars/
+- **Repository:** https://github.com/alyazya-coder/Hami-AlGhars
+- **Demo video:** `[ADD LINK — final demo video]`
+- **Presentation:** `[ADD LINK — pitch deck]`
+- **User-testing evidence:** `[ADD LINK — evidence folder, with personal details removed]`
 
-## Run it
+> **Development stage:** Hami Al-Ghars is an experimental software prototype. Its acoustic analysis has **not** been validated on real infested or non-infested palms, and its results are **not a diagnosis**. The smart ring and the regional alert network are **simulations** of future concepts.
 
-No build step. The app is one file: `app/index.html`.
+---
 
-- **Locally:** open `hami-alghars.html` in Chrome or Safari. For microphone access, serve it over http(s), e.g. `python3 -m http.server` in the `app` folder, then open `http://localhost:8000`.
-- **Public URL (GitHub Pages):** Settings → Pages → Source: *Deploy from a branch* → Branch `main`, folder `/ (root)` → Save. The app is then at `https://<user>.github.io/Hami-AlGhars/app/`.
-- **Connect the AI model:** on the Scan page, paste the Teachable Machine audio model URL (`https://teachablemachine.withgoogle.com/models/XXXX/`) and press Load. Name the infested class so it contains "Infested" (or "larva"/"weevil").
+## 1. The local problem
 
-## Features
+The Red Palm Weevil is a serious pest of date palms. Its larvae feed hidden inside the trunk, so damage is often noticed late. Growers in Liwa and Al Dhafra may therefore rely on repeated preventive spraying, which uses water and exposes soil and groundwater to chemicals.
 
-| Feature | Status |
+## 2. Target users
+
+- Date palm growers and farm workers in Liwa and Al Dhafra.
+- Agricultural specialists who could use screening records to organise field inspections.
+
+## 3. Proposed solution
+
+A bilingual (Arabic/English) web app that helps growers **organise inspections**:
+
+1. Record the sound of a palm trunk (or upload a recording).
+2. Run an **experimental acoustic screening** that looks for short, repeated sound pulses.
+3. Keep a per-palm record with optional photographs.
+4. Explore **hypothetical** scenarios for targeted spraying versus blanket spraying.
+
+In the future, a non-invasive **smart ring** with four microphones and a **connected regional alert network** could build on this — both are presented only as simulations.
+
+## 4. Screenshots (current version)
+
+| Dashboard | Palm scan result |
 |---|---|
-| Dashboard: palm status, recent scans, alerts, impact | Working |
-| Palm scan: 10 s recording with the trained Teachable Machine model | Working once a model URL is loaded (needs https + mic permission) |
-| Palm scan without a model: recording/upload + waveform, analysed by a signal pulse detector | Working, **prototype**: not a trained model |
-| Demo sounds (larvae + wind, wind, birds) | **Generated** sounds for demonstration, not real recordings |
-| Farm map: 48 palms, healthy / suspected / not scanned, tap to scan | Working (palm layout is illustrative) |
-| Scan history (saved in the browser) | Working |
-| Environmental impact: sprays avoided, pesticide and water saved, from farmer-entered values with the formula shown | Working; values are estimates from user inputs |
-| Al Dhafra regional alert map (farms within 2 km) | **Simulation**; farm positions illustrative |
-| Smart ring digital twin (4 microphones, wind cancellation, side localisation, approved targeted spray) | **Simulation** of the future hardware |
-| Arabic / English with RTL | Working |
+| ![Dashboard](docs/screenshots/dashboard-en.png) | ![Scan result](docs/screenshots/scan-result-en.png) |
+| **Virtual farm (Arabic)** | **Regional alert simulation (Arabic)** |
+| ![Farm](docs/screenshots/farm-ar.png) | ![Regional alerts](docs/screenshots/regional-alerts-ar.png) |
+| **Smart ring concept** | **History** |
+| ![Smart ring](docs/screenshots/smart-ring-illustrations-en.png) | ![History](docs/screenshots/history-en.png) |
 
-## AI model training
+Mobile: ![Mobile scan](docs/screenshots/mobile-scan-ar.png)
 
-`model/train_hami.py` trains and tests a classifier on real WAV recordings (`data/infested/`, `data/healthy/`). It splits by recording, so test clips never come from a recording used for training, and writes `results.json` with accuracy and the number of held-out clips. Only numbers from this test (or from Teachable Machine's held-out testing) are reported.
+*Screenshots were taken in a test browser using the app's synthetic demo samples. Fonts may differ slightly from the live site.*
 
-## Limitations
+## 5. Implemented features
 
-- No accuracy is reported yet: it will be added after training on real recordings.
-- A phone microphone is less sensitive than dedicated contact sensors; results are a screening aid, not a diagnosis.
-- Data is stored only in the user's browser (localStorage).
-- The smart ring and regional network are simulations; no hardware is built during the hackathon.
-- Planned: migrate the UI to React + TypeScript + Tailwind with a build pipeline (this version uses plain HTML/CSS/JS so it runs with no build step).
+| Page | What works | Status |
+|---|---|---|
+| **Dashboard** | Totals, unique palms scanned / not scanned, suspected / no indicators, progress bar, recent scans, simulated alerts, impact summary, current analysis mode, Start Palm Scan button. All values computed from saved data. | Working |
+| **Palm scan** | Palm selection; 10-second microphone recording with timer and early stop; audio upload; waveform; three **synthetic** demo samples; optional photo with preview / replace / remove; result card; permission and file errors handled; duplicate scans prevented. | Working (analysis is experimental) |
+| **Advanced settings** | Load a Teachable Machine audio model from a URL (mic and uploaded files). Never loaded automatically. **No trained model exists for this project yet.** | Implemented, untested with a real model |
+| **Farm** | Virtual 48-palm demonstration farm with visible IDs, status colours + icons, legend, filters, details panel (latest result, last scan, previous scans, photos), scan/rescan button. | Working |
+| **Regional alerts** | Schematic map, legend, simulated suspected cases, grouped simulated alerts with timestamps, simulation-only reset, future workflow. | **Simulation** |
+| **Smart ring** | Side-view and top-down SVG illustrations, N/E/S/W microphones, simulated relative signal levels, wind and directional-source controls, "Simulate suspected sound-source localisation". | **Simulation of a future concept** |
+| **Environmental impact** | Hypothetical baseline vs targeted scenario from user inputs and unique scanned palms, validation, comparison bars, formulas. | Working (hypothetical) |
+| **History** | Search by palm ID, filter by result, source and method per scan, details dialog with photo, summary stats, CSV export, print layout. | Working |
+| **General** | Arabic RTL / English LTR, language and theme (light default / dark) remembered, responsive layout, keyboard focus styles. | Working |
 
-## AI tools used
+## 6. Technical architecture
 
-- **Claude (Anthropic):** app prototype code, training script, research support and text drafting, reviewed by the team.
-- **Google Teachable Machine:** training the audio classification model.
+- Static site, **no build step, no backend, no paid services** — runs on GitHub Pages.
+- `index.html` — page structure.
+- `assets/styles.css` — design system (palm green `#246342`, gold `#C5A059`, sand `#F5F2E9`, dark green `#253B30`, risk `#B75A35`).
+- `assets/i18n.js` — all Arabic and English interface text.
+- `assets/app.js` — application logic.
+- **Storage (this browser only):** `localStorage` for palms, scan history, simulation and calculator values; `IndexedDB` for reduced-size copies of attached photos. Nothing is uploaded.
+- Optional: TensorFlow.js + `speech-commands` are loaded from jsDelivr **only** when a user loads a Teachable Machine model.
+- `train_hami.py` — offline script to train/test a classifier on labelled WAV recordings, splitting by recording.
 
-## Team
+## 7. The acoustic analysis currently implemented
 
-Latifah Al Mazrouei (lead) · Alyazya Mohammed Almazrouei · Afra Ahmed Matar Almemari · Shamma Yaqooub Alblooshi · Laila Almazrouei
+The default method is a **rule-based signal analysis** (no machine learning):
+
+1. Apply a second-difference (high-pass) filter to emphasise short clicks.
+2. Split the audio into 2 ms frames and compute each frame's energy.
+3. Count pulses where frame energy rises above **25× the median** frame energy (at least 10 ms apart).
+4. Discount long continuous sounds (e.g. bird song): every run above the threshold longer than 80 ms removes 8 counted pulses.
+5. Report the **pulse rate** (pulses per second), plus duration, RMS level and peak.
+
+Result rules (thresholds **set by hand on synthetic samples**, not calibrated on real palms):
+
+| Condition | Result shown |
+|---|---|
+| Duration < 3 s, very low level, or clipping | Inconclusive result |
+| Pulse rate ≥ 2.5 pulses/s | Suspected acoustic indicators — field inspection recommended |
+| Pulse rate < 1.0 pulses/s | No suspected indicators detected in this experimental scan |
+| In between | Inconclusive result |
+
+**About earlier percentages:** previous versions showed values such as 95%, 96% or 100%. These came from a logistic function of the pulse rate, `1 / (1 + e^(−1.6 × (rate − 2)))`. They were **not** an accuracy, a disease probability or a validated confidence, so they have been **removed** from the interface. For older saved scans, the value is kept only in the details view, labelled "Legacy score (earlier version's calculation, not a probability)".
+
+**Limitations:** not validated on real palms; wind, other insects and nearby sounds can cause wrong results; phone microphones are less sensitive than contact sensors; the synthetic demo samples are computer-generated.
+
+## 8. Simulation limitations
+
+- **Regional alerts:** schematic map with illustrative positions; cases and alerts are generated by the simulation; **no notifications are sent**. The **2 km radius is a demonstration assumption**, not a validated pest-spread distance. Scans never create alerts automatically.
+- **Smart ring:** no physical device exists. Microphone values are **simulated relative signal levels** (0–100, arbitrary units). Wind-noise reduction and larval localisation have **not** been demonstrated. Placement height, microphone specification, acoustic coupling, weather resistance, wind-noise reduction, detection performance and localisation reliability all require future testing. No pesticide instructions are given.
+
+## 9. Environmental calculation methodology
+
+Inputs (entered by the user, no default values):
+- total spray **mixture** volume per palm per application (L) — water + diluted pesticide, **not** pure/concentrated pesticide;
+- water volume within that mixture (L) — must not exceed the mixture volume;
+- spray rounds per year (whole number).
+
+Using **unique scanned palms** only (unscanned palms are excluded, never counted as healthy):
+
+```
+Baseline mixture  = unique scanned palms × mixture per palm × rounds
+Targeted mixture  = flagged palms × mixture per palm × rounds
+Potential difference = baseline − targeted
+(The same formulas are applied to water.)
+```
+
+"Flagged" = palms whose latest result shows suspected indicators; inconclusive palms are included by default (user can switch this off). Mixture and water differences are **not added together** (water is part of the mixture). No percentage is shown when the baseline is zero.
+
+> These are hypothetical scenario estimates, not measured savings or agricultural treatment recommendations.
+
+## 10. Real user testing and improvements
+
+Two users from UAE University tested the prototype:
+
+- **Tester 1** — Horticulture student · 13 Dec 2026 · MacBook, Google Chrome.
+  Feedback: bilingual interface was straightforward; farm colours helped distinguish statuses; scan history was useful; scan percentages needed clarification; environmental savings needed clearer explanations; smart ring microphone indicators needed clarification; a camera/photo feature would help document palm conditions; field testing on real palms is necessary before trusting detection results.
+- **Tester 2** — Assistant Professor researching date palms · 14 Dec 2026 · laptop.
+  Feedback: the application pages worked; smart ring placement needed clearer explanation; pesticide calculations needed clarification; real-palm field testing was recommended.
+
+| Feedback | Change made in this version | Verified |
+|---|---|---|
+| Percentages unclear | Percentages removed; measured features and the method shown; responsible result wording | Yes (browser tests) |
+| Savings / pesticide calculations unclear | Scenario calculator rebuilt: mixture vs water vs concentrate, unique scanned palms, validation, formulas, disclaimer | Yes (browser tests) |
+| Ring microphone indicators unclear | Values labelled as simulated relative levels with explanation | Yes |
+| Ring placement unclear | Side-view and top-down illustrations, N/E/S/W labels, future-testing list | Yes |
+| Photo feature requested | Photo attach (earlier version) improved: preview, replace, remove, saved with the scan, shown in farm and history | Yes (browser tests) |
+| Field testing needed | Not done yet — see roadmap | — |
+
+Remaining limitation: **no field validation on real palms**.
+
+## 11. Future development and field validation
+
+- Collect labelled recordings from real date palms (with growers' consent and specialist confirmation).
+- Train and independently evaluate an acoustic classification model on held-out recordings.
+- Validate against confirmed infested and non-infested cases.
+- Build a physical smart ring prototype and test placement, coupling and wind noise.
+- Run field trials with growers and agricultural specialists.
+- Design a connected regional alert network with specialist verification.
+
+## 12. Setup and usage
+
+- **Online:** open the live MVP link.
+- **Locally:** download the repository and run `python3 -m http.server 8000` in its folder, then open `http://localhost:8000`. (Microphone recording needs `https` or `localhost`.)
+- **Use:** Palm scan → select a palm → record 10 s with the phone against the trunk, upload a file, or try a synthetic demo sample → optionally attach a photo → read the experimental result. Review palms on the Farm page and all scans on the History page.
+- **Data:** stays in your browser. Clearing browser data removes it.
+
+## 13. AI tools used
+
+- **Claude (Anthropic):** assisted with application code, interface text, documentation, video subtitles and drafting. All output was reviewed by the team.
+- **Framai (Seedance model):** generated visual scenes for the demo video.
+- `[ADD any other AI tool the team actually used]`
+
+No trained AI model is currently part of the app.
+
+## 14. Team
+
+- Latifa Al Mazrouei
+- Alyazya Mohammed Almazrouei
+- Afra Ahmed Matar Almemari
+- Shamma Yaqooub Alblooshi
+- Laila Almazrouei
+
+United Arab Emirates University · TATWEER Hackathon 2026 · Environment Track
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).
