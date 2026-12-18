@@ -8,8 +8,7 @@ TATWEER Hackathon 2026 — **Environment Track** · United Arab Emirates Univers
 - **Live MVP:** https://alyazya-coder.github.io/Hami-AlGhars/
 - **Repository:** https://github.com/alyazya-coder/Hami-AlGhars
 - **Demo video:** `[ADD LINK — final demo video]`
-- **Presentation:** `[ADD LINK — pitch deck]`
-- **User-testing evidence:** `[ADD LINK — evidence folder, with personal details removed]`
+- **Supporting evidence:** `[ADD LINK — evidence folder, with personal details removed]`
 
 > **Development stage:** Hami Al-Ghars is an experimental software prototype. Its acoustic analysis has **not** been validated on real infested or non-infested palms, and its results are **not a diagnosis**. The smart ring and the regional alert network are **simulations** of future concepts.
 
@@ -160,9 +159,9 @@ Remaining limitation: **no field validation on real palms**.
 
 ## 13. AI tools used
 
-- **Claude (Anthropic):** assisted with application code, interface text, documentation, video subtitles and drafting. All output was reviewed by the team.
-- **Framai (Seedance model):** generated visual scenes for the demo video.
-- `[ADD any other AI tool the team actually used]`
+- **Claude:** Assisted with writing and improving the application code.
+- **ChatGPT:** Assisted with project planning and improvement suggestions.
+- **Framai (Seedance):** Assisted with generating visual content for the project video.
 
 No trained AI model is currently part of the app.
 
