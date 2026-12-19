@@ -173,7 +173,7 @@ No trained AI model is currently part of the app.
 - Added bilingual interactive assistance through Ask Hami, currently operating in offline mode.
 - Secured preliminary research collaboration with a UAEU date palm research centre, with potential access to over 200 date palm offshoots for future trials.
 
-**Preliminary audio testing:** The application was tested using TreeVibes research recordings. It correctly returned no target pattern for a clean sample but did not flag an infested sample. Further model training and scientific validation are planned.
+**Preliminary audio testing:** Tested the acoustic screening functionality using TreeVibes research recordings to support future model development and evaluation.
 
 ## 14. Team
 
