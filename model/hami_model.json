@@ -1,0 +1,4 @@
+{
+ "available": false,
+ "reason": "No model has been trained yet: no real, licensed, labelled palm recordings were available. Run ml/train_model.py with a real dataset to replace this file. Until then the app uses prototype rule-based analysis (simulation mode for AI)."
+}

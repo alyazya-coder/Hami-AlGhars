@@ -58,8 +58,17 @@ function norm(h){
   return { ...h, res, src, method, legacy: !h.res };
 }
 const srcLabel = s => s ? t({ mic: "srcMic", file: "srcFile", demo: "srcDemo" }[s]) : t("notRec");
-const methodLabel = m => m ? t(m === "tm" ? "mTm" : "mSig") : t("notRec");
+const methodLabel = m => m ? t(m === "tm" ? "mTm" : m === "ml" ? "mMl" : "mSig") : t("notRec");
 const palmRecs = id => hist.filter(h => h.palm === id).map(norm);
+const isDemo = r => r.src === "demo";
+/* Farm status uses REAL scans only (microphone or uploaded file, or older scans whose source was not recorded).
+   Generated demo samples never change farm statistics. */
+function S(p){
+  const recs = palmRecs(p.id), real = recs.filter(r => !isDemo(r));
+  if (real.length) return real[0].res === "none" ? "ok" : real[0].res;
+  if (!recs.length) return p.s; // status kept from an earlier version without a saved record
+  return "u";
+}
 
 /* ---------------- photos (IndexedDB) ---------------- */
 let dbp = null;
@@ -94,9 +103,9 @@ function applyLang(){
   list("howList", t("how")); list("futureList", t("future")); list("benList", t("ben")); list("flowList", t("flow"));
   const fk = { all: "fAll", sus: "fSus", none: "fNone", inc: "fInc", u: "fU" };
   document.querySelectorAll("#filters .chip").forEach(c => c.textContent = t(fk[c.dataset.f]));
-  $("hFilter").innerHTML = [["all", "fAll"], ["sus", "sSus"], ["none", "sNone"], ["inc", "sInc"]].map(([v, k]) => `<option value="${v}">${esc(t(k))}</option>`).join("");
+  $("hFilter").innerHTML = [["all", "fAll"], ["sus", "sSus"], ["none", "sNone"], ["inc", "sInc"], ["real", "hReal"], ["demo", "demoTag"]].map(([v, k]) => `<option value="${v}">${esc(t(k))}</option>`).join("");
   $("hFilter").value = hFilter;
-  setThemeBtn(); setModelUI(); renderAll();
+  setThemeBtn(); setModelUI(); renderAll(); askRenderChrome();
   if (lastResult) renderResult(lastResult);
 }
 $("langBtn").onclick = () => { L = L === "ar" ? "en" : "ar"; store.set("hg_lang", L); applyLang(); };
@@ -179,8 +188,8 @@ function setBusy(b){ busy = b; document.querySelectorAll("#recBtn,[data-s],#file
 function status(msg){ $("status").textContent = msg || ""; }
 
 function renderPalmSel(){
-  $("palmSel").innerHTML = palms.map(p => `<option value="${p.id}" ${p.id === sel ? "selected" : ""}>${esc(t("palm"))} #${p.id} — ${esc(stLabel(p.s))}</option>`).join("");
-  const r = palmRecs(sel)[0];
+  $("palmSel").innerHTML = palms.map(p => `<option value="${p.id}" ${p.id === sel ? "selected" : ""}>${esc(t("palm"))} #${p.id} — ${esc(stLabel(S(p)))}</option>`).join("");
+  const r = palmRecs(sel).filter(x => !isDemo(x))[0];
   $("palmInfo").textContent = r ? t("palmInfo", { d: fmtT(r.t), r: resLabel(r.res) }) : t("palmInfoU");
 }
 $("palmSel").onchange = e => { sel = +e.target.value; renderPalmSel(); renderFarm(); };
@@ -193,7 +202,7 @@ async function finishScan(palmId, out, srcType, method, extra = {}){
     clearPhoto();
   }
   hist.unshift(rec); if (hist.length > HIST_MAX) hist.length = HIST_MAX;
-  const p = palms.find(q => q.id === palmId); p.s = out.res === "none" ? "ok" : out.res;
+  if (srcType !== "demo") { const p = palms.find(q => q.id === palmId); p.s = out.res === "none" ? "ok" : out.res; }
   save(); lastResult = norm(rec); renderResult(lastResult); renderAll(); renderPalmSel(); toast(t("saved"));
 }
 
@@ -204,14 +213,16 @@ async function renderResult(r){
   if (f) kv.push([t("kDur"), nf(f.dur, 2) + " " + t("secU")], [t("kPulses"), nf(f.pulses, 0)], [t("kRate"), nf(f.rate, 2) + " " + t("pps")], [t("kLong"), nf(f.longRuns, 0)], [t("kRms"), nf(f.rms, 4)], [t("kPeak"), nf(f.peak, 3)]);
   if (r.why && r.why.length) kv.push([t("kWhy"), r.why.map(w => T[L].incWhy[w] || w).join(" ")]);
   if (r.tmScores) kv.push([t("kTm"), Object.entries(r.tmScores).map(([k, v]) => `${k}: ${v}`).join(" · ")]);
+  if (r.method === "ml" && r.prob != null) kv.push([t("kProb"), nf(r.prob * 100, 0) + "% " + t("kProbW", { n: r.windows })], [t("kModelEval"), mlEvalText()]);
   if (r.legacy && r.conf != null) kv.push([t("kLegacy"), r.conf]);
   let photo = "";
   if (r.photo) { const u = await photoURL(r.id); if (u) photo = `<img src="${u}" alt="${esc(t("kPhoto"))} #${r.palm}" style="max-width:100%;max-height:200px;border-radius:8px;margin-top:10px">`; }
   $("resultBox").innerHTML = `<div class="result ${r.res}"><div class="rh">${ICON[r.res]}<div><b>${esc(head[0])}</b><span>${esc(head[1])}</span></div></div>
    <div class="rb"><dl class="kv">${kv.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>${photo}
-   <h3 style="margin-top:14px;font-size:15px">${esc(t("limT"))}</h3><ul class="list">${t("lim").map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-   <h3 style="margin-top:12px;font-size:15px">${esc(t("nextT"))}</h3><ul class="list">${t("next").map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-   <p class="note" style="margin:12px 0 0">${esc(t("noAlertAuto"))}</p></div></div>`;
+   ${isDemo(r) ? `<p class="note" style="margin:12px 0 0">${esc(t("demoNotCounted"))}</p>` : ""}
+   <p class="note risk" style="margin:12px 0 0">${esc(t("limShort"))}</p>
+   <p class="hint" style="margin-top:8px">${esc(t("nextShort"))}</p>
+   <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;min-height:36px">${esc(t("howAn"))}</summary><p class="hint">${esc(t("methodL"))}</p><p class="hint">${esc(t("noAlertAuto"))}</p></details></div></div>`;
 }
 
 /* demo samples */
@@ -233,6 +244,7 @@ $("file").onchange = async e => {
     if (buf.duration < 1) { status("⚠ " + t("errShort")); return; }
     const x = buf.getChannelData(0); drawWave(x);
     if (tm) { const o = await tmFromBuffer(buf); await finishScan(palmId, o, "file", "tm", { feats: analyse(x, buf.sampleRate).feats, tmScores: o.scores }); }
+    else if (mlReady()) { const o = await window.HamiModel.predict(x, buf.sampleRate); await finishScan(palmId, o, "file", "ml", { feats: analyse(x, buf.sampleRate).feats, prob: o.prob, windows: o.windows, modelId: mlId() }); }
     else await finishScan(palmId, analyse(x, buf.sampleRate), "file", "sig");
     status("");
   } finally { setBusy(false); }
@@ -269,6 +281,7 @@ $("recBtn").onclick = async () => {
       const sig = buf ? analyse(buf.getChannelData(0), buf.sampleRate) : null;
       if (buf) drawWave(buf.getChannelData(0));
       if (tmOut) await finishScan(palmId, tmOut, "mic", "tm", { feats: sig ? sig.feats : null, tmScores: tmOut.scores });
+      else if (sig && mlReady()) { const o = await window.HamiModel.predict(buf.getChannelData(0), buf.sampleRate); await finishScan(palmId, o, "mic", "ml", { feats: sig.feats, prob: o.prob, windows: o.windows, modelId: mlId() }); }
       else if (sig) await finishScan(palmId, sig, "mic", "sig");
       else status("⚠ " + t("errFile"));
       if (sig || tmOut) status("");
@@ -340,8 +353,17 @@ async function tmFromBuffer(buf){
   finally { try { src.stop(); } catch (e) {} if (orig) md.getUserMedia = orig; }
 }
 
+/* ---------------- trained model (model/hami_model.json) ---------------- */
+const mlReady = () => !!(window.HamiModel && window.HamiModel.model);
+const mlId = () => { const m = window.HamiModel && window.HamiModel.model; return m ? (m.evaluation.created || "") + " " + (m.evaluation.dataset_name || "") : null; };
+function mlEvalText(){
+  const m = window.HamiModel && window.HamiModel.model; if (!m) return "";
+  const e = m.evaluation, w = e.test_recording_metrics || e.test_window_metrics || {};
+  return t("mlEval", { d: e.dataset_name || "?", g: (e.groups_test["0"] ?? e.groups_test[0]) + (e.groups_test["1"] ?? e.groups_test[1]), n: w.n ?? "?", ba: w.balanced_accuracy != null ? nf(w.balanced_accuracy * 100, 0) + "%" : "—", auc: w.roc_auc != null ? nf(w.roc_auc, 2) : "—" });
+}
+
 /* ---------------- dashboard ---------------- */
-function counts(){ const c = { ok: 0, sus: 0, inc: 0, u: 0 }; palms.forEach(p => c[p.s]++); return c; }
+function counts(){ const c = { ok: 0, sus: 0, inc: 0, u: 0 }; palms.forEach(p => c[S(p)]++); return c; }
 function renderHome(){
   if (!$("kTotal")) return;
   const c = counts(), scanned = N - c.u;
@@ -352,12 +374,14 @@ function renderHome(){
   $("pleg").innerHTML = segs.map(([k, col, l]) => `<span><i class="sw" style="background:${col};${k === "u" ? "border:1px dashed var(--mut)" : ""}"></i>${esc(t(l))}: <b>${nf(c[k], 0)}</b></span>`).join("");
   $("pnote").textContent = t("pNote", { n: nf(c.inc, 0), p: nf(scanned / N * 100, 0) });
   const recent = hist.slice(0, 5).map(norm);
-  $("dRecent").innerHTML = recent.length ? recent.map(h => `<li><span>${esc(t("palm"))} #${h.palm} · <span class="hint" style="margin:0">${esc(fmtT(h.t))}</span></span><span class="badge ${badgeCls(h.res === "none" ? "ok" : h.res)}">${esc(stLabel(h.res === "none" ? "ok" : h.res))}</span></li>`).join("") : `<li class="empty">${esc(t("histNone"))}</li>`;
-  $("dMode").innerHTML = [[t("modeMethod"), tm ? t("modeTm") : t("modeSig")], [t("modeModel"), tm ? t("modeModelOn", { l: tmLabels.join(", ") }) : t("modeNoModel")], [t("modeValid"), t("modeValidV")]].map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("");
+  $("dRecent").innerHTML = recent.length ? recent.map(h => `<li><span>${esc(t("palm"))} #${h.palm}${isDemo(h) ? ` <span class="badge b-sim">${esc(t("demoTag"))}</span>` : ""} · <span class="hint" style="margin:0">${esc(fmtT(h.t))}</span></span><span class="badge ${badgeCls(h.res === "none" ? "ok" : h.res)}">${esc(stLabel(h.res === "none" ? "ok" : h.res))}</span></li>`).join("") : `<li class="empty">${esc(t("histNone"))}</li>`;
+  const ml = mlReady();
+  const modeHTML = `<p style="margin:0;font-weight:700">${esc(t(ml ? "mlT" : "protoT"))} <span class="badge ${ml ? "b-ok" : "b-sim"}">${esc(t(ml ? "mlBadge" : "simAI"))}</span></p><p class="hint" style="margin:2px 0 0">${esc(ml ? mlEvalText() : t("protoL"))}</p><details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600;min-height:36px">${esc(t("howAn"))}</summary><p class="hint">${esc(t("methodL"))}</p><dl class="kv" style="font-size:13px">${[[t("modeMethod"), tm ? t("modeTm") : ml ? t("mMl") : t("modeSig")], [t("modeModel"), tm ? t("modeModelOn", { l: tmLabels.join(", ") }) : ml ? t("mlLoaded") : t("mlAbsent")], [t("modeValid"), t("modeValidV")]].map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl></details>`;
+  $("dMode").innerHTML = modeHTML; if ($("sMode")) $("sMode").innerHTML = modeHTML;
   const g = groupedAlerts().slice(0, 3);
   $("dAlerts").innerHTML = g.length ? g.map(a => `<li><span>${esc(fn(farms[a.to]))}</span><span class="hint" style="margin:0">${esc(fmtT(a.last))}</span></li>`).join("") : `<li class="empty">${esc(t("noAlerts"))}</li>`;
   const im = calcImpact();
-  $("dImpact").textContent = !im.scanned ? t("impNoScans") : !im.valid ? t("impNoVals") : t("impSum", { s: nf(im.scanned, 0), b: nf(im.baseMix), g: nf(im.tgtMix), d: nf(im.diffMix) });
+  $("dImpact").textContent = im.missing.length ? t("off_missing", { m: im.missing.map(FSHORT).join("، ".replace("، ", L === "ar" ? "، " : ", ")) }) : im.v.base === 0 ? t("resZeroBase") : t("resSum", { s: nf(im.v.scen, 0), b: nf(im.v.base, 0), bm: nf(im.bm), sm: nf(im.sm), dm: nf(im.dm), wt: im.waterMissing ? t("wUnknown") : t("wKnown", { dw: nf(im.dw) }) });
 }
 
 /* ---------------- farm ---------------- */
@@ -365,8 +389,8 @@ const palmSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V10"
 let farmFilter = "all";
 function renderFarm(){
   $("palms").innerHTML = palms.map(p => {
-    const k = ST[p.s], match = farmFilter === "all" || farmFilter === k;
-    return `<button type="button" class="palm ${k} ${p.id === sel ? "sel" : ""} ${match ? "" : "dim"}" data-p="${p.id}" aria-pressed="${p.id === sel}" aria-label="${esc(t("palm"))} ${p.id}: ${esc(stLabel(p.s))}" title="${esc(t("palm"))} #${p.id}: ${esc(stLabel(p.s))}"><span class="pid">${p.id}</span>${k === "u" ? palmSvg : ICON[k]}</button>`;
+    const k = ST[S(p)], match = farmFilter === "all" || farmFilter === k;
+    return `<button type="button" class="palm ${k} ${p.id === sel ? "sel" : ""} ${match ? "" : "dim"}" data-p="${p.id}" aria-pressed="${p.id === sel}" aria-label="${esc(t("palm"))} ${p.id}: ${esc(stLabel(S(p)))}" title="${esc(t("palm"))} #${p.id}: ${esc(stLabel(S(p)))}"><span class="pid">${p.id}</span>${k === "u" ? palmSvg : ICON[k]}</button>`;
   }).join("");
   const c = counts();
   $("fleg").innerHTML = [["ok", "none"], ["sus", "sus"], ["inc", "inc"], ["u", "u"]].map(([s, k]) => `<span><span class="badge ${badgeCls(s)}" style="padding:2px 6px"><span style="width:14px;height:14px;display:inline-grid">${k === "u" ? ICON.u : ICON[k]}</span></span>${esc(stLabel(s))}: <b>${c[s]}</b></span>`).join("");
@@ -375,15 +399,13 @@ function renderFarm(){
 $("palms").onclick = e => { const b = e.target.closest("[data-p]"); if (!b) return; sel = +b.dataset.p; renderFarm(); renderPalmSel(); if (matchMedia("(max-width:900px)").matches) $("pDetail").scrollIntoView({ behavior: "smooth", block: "start" }); };
 document.querySelectorAll("#filters .chip").forEach(c => c.onclick = () => { farmFilter = c.dataset.f; document.querySelectorAll("#filters .chip").forEach(x => x.setAttribute("aria-pressed", x === c)); renderFarm(); });
 async function renderDetail(){
-  const p = palms.find(q => q.id === sel), recs = palmRecs(sel), last = recs[0];
-  let h = `<h3>${esc(t("palm"))} #${sel} <span class="badge ${badgeCls(p.s)}">${esc(stLabel(p.s))}</span></h3>`;
-  if (last) {
-    h += `<dl class="kv"><dt>${esc(t("lastRes"))}</dt><dd>${esc(resLabel(last.res))}</dd><dt>${esc(t("lastScan"))}</dt><dd>${esc(fmtT(last.t))}</dd><dt>${esc(t("kSrc"))}</dt><dd>${esc(srcLabel(last.src))}</dd><dt>${esc(t("kMethod"))}</dt><dd>${esc(methodLabel(last.method))}</dd><dt>${esc(t("nScans"))}</dt><dd>${recs.length}</dd></dl>`;
-    h += `<h3 style="margin-top:14px;font-size:15px">${esc(t("prevT"))}</h3><ul class="clean mini">${recs.slice(0, 10).map(r => `<li><span>${esc(fmtT(r.t))}</span><button type="button" class="sec" style="min-height:36px" data-det="${esc(r.id)}"><span class="badge ${badgeCls(r.res === "none" ? "ok" : r.res)}">${esc(stLabel(r.res === "none" ? "ok" : r.res))}</span></button></li>`).join("")}</ul>`;
-    h += `<div id="dPhotos"></div>`;
-  } else h += `<p class="empty">${esc(t("noScansPalm"))}</p>`;
-  if (p.s !== "u" && !last) h += `<p class="hint">${esc(t("histNote"))}</p>`;
-  h += `<a class="btn pri" href="#scan" id="scanSel" style="margin-top:12px">${esc(t(last || p.s !== "u" ? "rescanThis" : "scanThis"))}</a>`;
+  const p = palms.find(q => q.id === sel), ps = S(p), recs = palmRecs(sel), real = recs.filter(r => !isDemo(r)), last = real[0];
+  let h = `<h3>${esc(t("palm"))} #${sel} <span class="badge ${badgeCls(ps)}">${esc(stLabel(ps))}</span></h3>`;
+  if (last) h += `<dl class="kv"><dt>${esc(t("lastRes"))}</dt><dd>${esc(resLabel(last.res))}</dd><dt>${esc(t("lastScan"))}</dt><dd>${esc(fmtT(last.t))}</dd><dt>${esc(t("kSrc"))}</dt><dd>${esc(srcLabel(last.src))}</dd><dt>${esc(t("kMethod"))}</dt><dd>${esc(methodLabel(last.method))}</dd><dt>${esc(t("nScans"))}</dt><dd>${real.length}</dd></dl>`;
+  else h += `<p class="empty">${esc(t(recs.length ? "demoOnly" : "noScansPalm"))}</p>`;
+  if (recs.length) h += `<h3 style="margin-top:14px;font-size:15px">${esc(t("prevT"))}</h3><ul class="clean mini">${recs.slice(0, 10).map(r => `<li><span>${esc(fmtT(r.t))}${isDemo(r) ? ` <span class="badge b-sim">${esc(t("demoTag"))}</span>` : ""}</span><button type="button" class="sec" style="min-height:36px" data-det="${esc(r.id)}"><span class="badge ${badgeCls(r.res === "none" ? "ok" : r.res)}">${esc(stLabel(r.res === "none" ? "ok" : r.res))}</span></button></li>`).join("")}</ul><div id="dPhotos"></div>`;
+  if (ps !== "u" && !last) h += `<p class="hint">${esc(t("histNote"))}</p>`;
+  h += `<a class="btn pri" href="#scan" id="scanSel" style="margin-top:12px">${esc(t(last || ps !== "u" ? "rescanThis" : "scanThis"))}</a>`;
   $("pDetail").innerHTML = h;
   const ph = recs.filter(r => r.photo);
   if (ph.length) { const urls = (await Promise.all(ph.slice(0, 6).map(r => photoURL(r.id)))).filter(Boolean); if (urls.length && $("dPhotos")) $("dPhotos").innerHTML = `<h3 style="margin-top:14px;font-size:15px">${esc(t("photosT"))}</h3><div class="photos">${urls.map(u => `<img src="${u}" alt="${esc(t("kPhoto"))}">`).join("")}</div>`; }
@@ -403,6 +425,7 @@ async function showDetails(id){
   else kv.push([t("kFeat"), t("notRec")]);
   if (r.why && r.why.length) kv.push([t("kWhy"), r.why.map(w => T[L].incWhy[w] || w).join(" ")]);
   if (r.tmScores) kv.push([t("kTm"), Object.entries(r.tmScores).map(([k, v]) => `${k}: ${v}`).join(" · ")]);
+  if (r.method === "ml" && r.prob != null) kv.push([t("kProb"), nf(r.prob * 100, 0) + "% " + t("kProbW", { n: r.windows })]);
   if (r.legacy && r.conf != null) kv.push([t("kLegacy"), r.conf]);
   let img = ""; if (r.photo) { const u = await photoURL(r.id); if (u) img = `<img src="${u}" alt="${esc(t("kPhoto"))}" style="max-width:100%;max-height:260px;border-radius:8px;margin-top:10px">`; }
   dialog(t("scanDet"), `<dl class="kv">${kv.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>${img}`, [[t("close"), "sec"]]);
@@ -493,59 +516,137 @@ function drawSide(){
   $("sideIllu").innerHTML = s; $("sideIllu").setAttribute("aria-label", t("sideT") + ". " + t("sideL"));
 }
 
-/* ---------------- environmental scenario calculator ---------------- */
-let A = store.get("hg_assume2", null);
-if (!A) { const old = store.get("hg_assume", {}) || {}; A = { mix: old.pest ?? "", water: old.water ?? "", rounds: old.rounds ?? "", inc: true }; }
-function readNum(v, int){ if (v === "" || v == null) return { v: null, e: "" }; const n = Number(v); if (!isFinite(n)) return { v: null, e: t("eNum") }; if (n < 0) return { v: null, e: t("eNeg") }; if (int && !Number.isInteger(n)) return { v: null, e: t("eInt") }; return { v: n, e: "" }; }
-function calcImpact(){
-  const c = counts(), scanned = N - c.u, flagged = c.sus + (A.inc ? c.inc : 0);
-  const m = readNum(A.mix), w = readNum(A.water), r = readNum(A.rounds, true);
-  let we = w.e; if (!we && w.v != null && m.v != null && w.v > m.v) we = t("eWater");
-  const valid = m.v != null && w.v != null && r.v != null && !m.e && !we && !r.e;
-  const o = { c, scanned, flagged, valid, err: { mix: m.e, water: we, rounds: r.e } };
-  if (valid) { o.baseMix = scanned * m.v * r.v; o.tgtMix = flagged * m.v * r.v; o.diffMix = o.baseMix - o.tgtMix; o.baseW = scanned * w.v * r.v; o.tgtW = flagged * w.v * r.v; o.diffW = o.baseW - o.tgtW; o.m = m.v; o.w = w.v; o.r = r.v; }
+/* ---------------- environmental impact: activity + guided scenario ---------------- */
+const FIELDS = ["base", "mix", "water", "rounds", "scen"];
+const EXAMPLE = { base: { v: "48" }, mix: { mode: "pp", v: "10" }, water: { mode: "pp", v: "9.5" }, rounds: { v: "4" }, scen: { v: "12" }, unk: {} };
+let farm = store.get("hg_farm", null);
+if (!farm) { // carry over earlier per-palm values if they exist; never invent the others
+  const old = store.get("hg_assume2", null) || {}; const o2 = store.get("hg_assume", {}) || {};
+  const mix = old.mix ?? o2.pest ?? "", water = old.water ?? o2.water ?? "", rounds = old.rounds ?? o2.rounds ?? "";
+  farm = { base: { v: "" }, mix: { mode: "pp", v: String(mix) }, water: { mode: "pp", v: String(water) }, rounds: { v: String(rounds) }, scen: { v: "" }, unk: {} };
+}
+FIELDS.forEach(f => { farm[f] = farm[f] || { v: "" }; if ((f === "mix" || f === "water") && !farm[f].mode) farm[f].mode = "pp"; }); farm.unk = farm.unk || {};
+let scMode = null, wizStep = 0; // null = auto
+const hasFigures = () => FIELDS.some(f => (farm[f].v ?? "") !== "" || (farm[f].total ?? "") !== "" || farm.unk[f]);
+function saveFarm(){ store.set("hg_farm", farm); }
+function num(v, { int = false, min = 0 } = {}){ if (v === "" || v == null) return { v: null, e: "" }; const n = Number(v); if (!isFinite(n)) return { v: null, e: t("e_num") }; if (n < min) return { v: null, e: t("e_neg") }; if (int && !Number.isInteger(n)) return { v: null, e: t("e_int") }; return { v: n, e: "" }; }
+function fieldVal(F, f){
+  if (F.unk && F.unk[f]) return { v: null, e: "", unk: true };
+  const x = F[f] || {};
+  if ((f === "mix" || f === "water") && x.mode === "total") {
+    const tt = num(x.total), n = num(x.n, { int: true });
+    if (tt.e) return tt; if (n.e) return n; if (x.n !== "" && x.n != null && n.v === 0) return { v: null, e: t("e_n") };
+    return tt.v != null && n.v ? { v: tt.v / n.v, e: "", derived: true } : { v: null, e: "" };
+  }
+  return num(x.v, { int: f === "base" || f === "scen" || f === "rounds" });
+}
+function calcScenario(F){
+  const v = {}, err = {}; FIELDS.forEach(f => { const r = fieldVal(F, f); v[f] = r.v; if (r.e) err[f] = r.e; });
+  if (v.water != null && v.mix != null && v.water > v.mix + 1e-9) { err.water = t("e_water"); v.water = null; }
+  if (v.scen != null && v.base != null && v.scen > v.base) { err.scen = t("e_scen"); v.scen = null; }
+  const missing = ["base", "mix", "rounds", "scen"].filter(f => v[f] == null);
+  const o = { v, err, missing, waterMissing: v.water == null };
+  if (!missing.length) { o.bm = v.base * v.mix * v.rounds; o.sm = v.scen * v.mix * v.rounds; o.dm = o.bm - o.sm; if (!o.waterMissing) { o.bw = v.base * v.water * v.rounds; o.sw = v.scen * v.water * v.rounds; o.dw = o.bw - o.sw; } }
   return o;
 }
-function latestSrcDemoCount(){ let n = 0; palms.forEach(p => { if (p.s === "u") return; const r = palmRecs(p.id)[0]; if (r && r.src === "demo") n++; }); return n; }
-function bars(el, base, tgt){
-  const mx = Math.max(base, tgt, 1e-9);
-  $(el).innerHTML = [[t("barBase"), base, "var(--gold)"], [t("barTarget"), tgt, "var(--palm)"]].map(([l, v, col]) => `<div class="bar"><span>${esc(l)}</span><div class="track"><i style="width:${v / mx * 100}%;background:${col}"></i></div><span class="num">${nf(v)} L</span></div>`).join("");
+const FLABEL = f => ({ base: t("q_base"), mix: t("q_mix"), water: t("q_water"), rounds: t("q_rounds"), scen: t("q_scen") }[f]);
+const FSHORT = f => L === "ar" ? { base: "نخيل خط الأساس", mix: "المحلول لكل نخلة", water: "الماء لكل نخلة", rounds: "جولات الرش", scen: "نخيل السيناريو" }[f] : { base: "baseline palms", mix: "mixture per palm", water: "water per palm", rounds: "spray rounds", scen: "scenario palms" }[f];
+function qHTML(f, P){
+  const x = farm[f], unk = !!farm.unk[f], id = P + "_" + f, both = f === "mix" || f === "water";
+  const unit = f === "rounds" ? t("roundsU") : (f === "base" || f === "scen") ? t("palmsU") : t("litres");
+  const inp = (k, val, lab, step) => `<label class="f" for="${id}_${k}" style="margin-top:6px">${esc(lab)}</label><input type="number" id="${id}_${k}" data-f="${f}" data-k="${k}" value="${esc(val ?? "")}" min="0" step="${step}" inputmode="decimal" ${unk ? "disabled" : ""}>`;
+  let h = `<fieldset style="border:0;padding:0;margin:0 0 14px"><legend style="font-weight:700;padding:0">${esc(FLABEL(f))}</legend><p class="hint" style="margin:2px 0 4px">${esc(t("h_" + f))}</p>`;
+  if (both) {
+    h += `<div class="chips" role="radiogroup" style="margin:6px 0">${[["pp", "perPalm"], ["total", "totalFor"]].map(([m, k]) => `<button type="button" class="chip" role="radio" aria-checked="${x.mode === m}" aria-pressed="${x.mode === m}" data-f="${f}" data-mode="${m}" ${unk ? "disabled" : ""}>${esc(t(k))}</button>`).join("")}</div>`;
+    h += x.mode === "total" ? `<div class="g2e" style="gap:8px"><div>${inp("total", x.total, t("litres"), "0.1")}</div><div>${inp("n", x.n, t("palmsN"), "1")}</div></div><p class="hint" id="${id}_calc"></p>` : inp("v", x.v, t("litres") + " / " + t("palm"), "0.1");
+  } else h += inp("v", x.v, unit, f === "base" || f === "scen" || f === "rounds" ? "1" : "0.1");
+  h += `<label class="toggle" style="min-height:36px;font-weight:500"><input type="checkbox" data-unk="${f}" ${unk ? "checked" : ""}><span>${esc(t("idk"))}</span></label><p class="err" id="${id}_err"></p></fieldset>`;
+  return h;
 }
-function renderImpact(){
-  const o = calcImpact();
-  $("eMix").textContent = o.err.mix; $("eWater").textContent = o.err.water; $("eRounds").textContent = o.err.rounds;
-  ["aMix", "aWater", "aRounds"].forEach((id, i) => $(id).setAttribute("aria-invalid", !!Object.values(o.err)[i]));
-  $("impData").innerHTML = [[t("dScanned"), o.scanned], [t("dFlag"), o.c.sus], [t("dNone"), o.c.ok], [t("dInc"), o.c.inc], [t("dU"), o.c.u], [t("dDemo"), latestSrcDemoCount()]].map(([a, b]) => `<dt>${esc(a)}</dt><dd>${nf(b, 0)}</dd>`).join("");
-  const k = (lab, v, u) => `<div class="kpi"><b style="font-size:21px">${v}${u ? ` <small style="font-size:12px;font-weight:600;color:var(--mut)">${esc(u)}</small>` : ""}</b><span>${esc(lab)}</span></div>`;
-  if (!o.valid) {
-    $("impKpis").innerHTML = k(t("kBase"), "—") + k(t("kTarget"), "—") + k(t("kDiff"), "—"); $("cmpMix").innerHTML = ""; $("cmpWater").innerHTML = "";
-    $("impMsg").textContent = t("impNeed");
-    $("formula").innerHTML = esc(fx("…", "…", "…", "…"));
-    return;
+function resultHTML(o, example){
+  if (o.missing.length) return `<div class="note"><b>${esc(t("missingT"))}</b><ul class="list">${o.missing.map(f => `<li>${esc(FSHORT(f))}${farm.unk[f] && !example ? " — " + esc(t("unknown")) : ""}</li>`).join("")}</ul></div>`;
+  if (o.v.base === 0) return `<p class="note">${esc(t("resZeroBase"))}</p>`;
+  const L1 = (lab, b, s2, d) => `<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0 4px">${[[t("res_base"), b], [t("res_scen"), s2], [t("res_diff"), d]].map(([a, v]) => `<div class="kpi"><b style="font-size:20px">${v == null ? "—" : nf(v)} <small style="font-size:12px;color:var(--mut)">${v == null ? "" : esc(t("perYear"))}</small></b><span>${esc(a)}</span></div>`).join("")}</div>`;
+  const barsH = (b, s2) => { const mx = Math.max(b, s2, 1e-9); return `<div class="cmp">${[[t("res_base"), b, "var(--gold)"], [t("res_scen"), s2, "var(--palm)"]].map(([l, v, c]) => `<div class="bar"><span>${esc(l)}</span><div class="track"><i style="width:${v / mx * 100}%;background:${c}"></i></div><span class="num">${nf(v)} L</span></div>`).join("")}</div>`; };
+  let h = `<p style="margin:0 0 8px;font-weight:600">${esc(t("resSum", { s: nf(o.v.scen, 0), b: nf(o.v.base, 0), bm: nf(o.bm), sm: nf(o.sm), dm: nf(o.dm), wt: o.waterMissing ? t("wUnknown") : t("wKnown", { dw: nf(o.dw) }) }))}</p>`;
+  h += `<h3 style="font-size:15px;margin-top:8px">${esc(t("mixLbl"))}</h3>` + L1(t("mixLbl"), o.bm, o.sm, o.dm) + barsH(o.bm, o.sm);
+  h += `<h3 style="font-size:15px;margin-top:12px">${esc(t("waterLbl"))}</h3>` + (o.waterMissing ? `<p class="note">${esc(t("missingT"))} ${esc(FSHORT("water"))}</p>` : L1(t("waterLbl"), o.bw, o.sw, o.dw) + barsH(o.bw, o.sw));
+  const fx = `baseline mixture = ${o.v.base} × ${nf(o.v.mix, 3)} L × ${o.v.rounds} = ${nf(o.bm)} L/year\nscenario mixture = ${o.v.scen} × ${nf(o.v.mix, 3)} L × ${o.v.rounds} = ${nf(o.sm)} L/year\ndifference = ${nf(o.bm)} − ${nf(o.sm)} = ${nf(o.dm)} L/year` + (o.waterMissing ? "\nwater: unknown" : `\nbaseline water = ${o.v.base} × ${nf(o.v.water, 3)} L × ${o.v.rounds} = ${nf(o.bw)} L/year\nscenario water = ${o.v.scen} × ${nf(o.v.water, 3)} L × ${o.v.rounds} = ${nf(o.sw)} L/year\ndifference = ${nf(o.dw)} L/year`);
+  h += `<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;min-height:40px">${esc(t("calcT"))}</summary><div class="formula">${esc(fx).replace(/\n/g, "<br>")}</div><p class="hint">${esc(t("calcNote"))}</p><p class="hint">${esc(t("impDisc"))}</p></details>`;
+  return h;
+}
+function renderActivity(){
+  const real = hist.map(norm).filter(r => !isDemo(r)), demoN = hist.length - real.length, c = counts();
+  $("actKpis").innerHTML = [[t("aUnique"), N - c.u, ""], [t("aFlag"), c.sus, "sus"], [t("aU"), c.u, ""], [t("aScans"), real.length, ""]].map(([l, v, cl]) => `<div class="kpi ${cl}"><b>${nf(v, 0)}</b><span>${esc(l)}</span></div>`).join("") + `<p class="hint" style="grid-column:1/-1;margin:0">${esc(t("aDemo"))}: ${nf(demoN, 0)}</p>`;
+  const days = []; const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  for (let i = 13; i >= 0; i--) { const d = new Date(d0); d.setDate(d0.getDate() - i); days.push({ d, n: 0 }); }
+  real.forEach(r => { if (!r.t) return; const d = new Date(r.t); d.setHours(0, 0, 0, 0); const k = days.find(x => x.d.getTime() === d.getTime()); if (k) k.n++; });
+  const mx = Math.max(1, ...days.map(x => x.n));
+  $("actChartBox").innerHTML = real.length ? `<div style="display:flex;align-items:flex-end;gap:3px;height:90px;margin-top:6px;direction:ltr" role="img" aria-label="${esc(t("actChart"))}">${days.map(x => `<div title="${esc(x.d.toLocaleDateString(L === "ar" ? "ar-AE" : "en-GB"))}: ${x.n}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%"><div style="height:${x.n / mx * 100}%;min-height:${x.n ? 4 : 1}px;background:${x.n ? "var(--palm)" : "var(--line)"};border-radius:3px 3px 0 0"></div></div>`).join("")}</div><div class="hint" style="display:flex;justify-content:space-between;direction:ltr"><span>${esc(days[0].d.toLocaleDateString(L === "ar" ? "ar-AE" : "en-GB", { day: "numeric", month: "short" }))}</span><span>${esc(days[13].d.toLocaleDateString(L === "ar" ? "ar-AE" : "en-GB", { day: "numeric", month: "short" }))}</span></div>` : `<p class="empty">${esc(t("actNone"))}</p>`;
+}
+function renderScenario(){
+  const mode = scMode || (hasFigures() ? "saved" : "intro");
+  let h = "";
+  if (mode === "intro") {
+    h = `<p style="font-weight:700;margin:0 0 10px">${esc(t("scIntro"))}</p><div class="row"><button type="button" class="pri" data-sc="form">${esc(t("scOwn"))}</button><button type="button" class="sec" data-sc="wizard">${esc(t("scHelp"))}</button><button type="button" class="sec" data-sc="example">${esc(t("scEx"))}</button></div>`;
+  } else if (mode === "example") {
+    h = `<p class="note risk" style="margin:0 0 10px;font-weight:600">${esc(t("exBanner"))}</p><div id="scRes">${resultHTML(calcScenario(EXAMPLE), true)}</div><dl class="kv" style="margin-top:10px;font-size:13px">${FIELDS.map(f => `<dt>${esc(FSHORT(f))}</dt><dd>${esc(EXAMPLE[f].v)}</dd>`).join("")}</dl><div class="row" style="margin-top:10px"><button type="button" class="sec" data-sc="leave">${esc(t("exLeave"))}</button></div>`;
+  } else if (mode === "wizard") {
+    const f = FIELDS[wizStep];
+    h = `<p class="hint" style="margin:0 0 6px">${wizStep + 1} / ${FIELDS.length}</p><div id="scForm">${qHTML(f, "wz")}</div><div class="row"><button type="button" class="sec" data-sc="back" ${wizStep ? "" : "disabled"}>${esc(t("back"))}</button><button type="button" class="pri" data-sc="next">${esc(t(wizStep === FIELDS.length - 1 ? "done" : "next"))}</button></div><div id="scRes" style="margin-top:14px"></div>`;
+  } else { // form or saved: result first, figures editable below
+    const open = mode === "form";
+    h = `<div id="scRes"></div><details id="scDet" style="margin-top:12px" ${open ? "open" : ""}><summary style="cursor:pointer;font-weight:700;min-height:44px">${esc(t(open ? "scOwn" : "scSaved"))}</summary><div id="scForm" style="margin-top:8px">${FIELDS.map(f => qHTML(f, "fm")).join("")}</div></details><div class="row" style="margin-top:10px"><button type="button" class="sec" data-sc="wizard">${esc(t("scGuide"))}</button><button type="button" class="sec" data-sc="example">${esc(t("scEx"))}</button><button type="button" class="sec" data-sc="clear">${esc(t("scClear"))}</button></div>`;
   }
-  $("impKpis").innerHTML = k(t("kBase"), nf(o.baseMix), t("lyr")) + k(t("kTarget"), nf(o.tgtMix), t("lyr")) + k(t("kDiff"), nf(o.diffMix), t("lyr"));
-  bars("cmpMix", o.baseMix, o.tgtMix); bars("cmpWater", o.baseW, o.tgtW);
-  $("impMsg").textContent = o.baseMix > 0 ? t("impPct", { p: nf(o.diffMix / o.baseMix * 100, 0) }) : t("impZero");
-  $("formula").innerHTML = esc(fx(o.scanned, o.flagged, o.m, o.r, o.w, o)).replace(/\n/g, "<br>");
+  $("scBody").innerHTML = h; updateScenario();
 }
-function fx(s, f, m, r, w, o){
-  const e = o || {};
-  return `Baseline mixture = unique scanned palms × mixture per palm × rounds = ${s} × ${m} × ${r}${o ? " = " + nf(e.baseMix) + " L" : ""}
-Targeted mixture = flagged palms × mixture per palm × rounds = ${f} × ${m} × ${r}${o ? " = " + nf(e.tgtMix) + " L" : ""}
-Potential difference = baseline − targeted${o ? " = " + nf(e.diffMix) + " L" : ""}
-Water: same formulas with water per palm${o ? ` (${w} L) → ${nf(e.baseW)} L vs ${nf(e.tgtW)} L, difference ${nf(e.diffW)} L` : ""}`;
+function updateScenario(){
+  const mode = scMode || (hasFigures() ? "saved" : "intro"); if (mode === "intro" || mode === "example") return;
+  const o = calcScenario(farm);
+  FIELDS.forEach(f => { ["fm", "wz"].forEach(P => { const e = $(P + "_" + f + "_err"); if (e) e.textContent = o.err[f] || ""; const c = $(P + "_" + f + "_calc"); if (c) { const r = fieldVal(farm, f); c.textContent = r.derived && r.v != null ? t("perPalmCalc", { v: nf(r.v, 3) }) : ""; } }); });
+  if (mode === "wizard") { $("scRes").innerHTML = ""; return; }
+  $("scRes").innerHTML = resultHTML(o, false);
 }
-[["aMix", "mix"], ["aWater", "water"], ["aRounds", "rounds"]].forEach(([id, k]) => { $(id).value = A[k] ?? ""; $(id).addEventListener("input", e => { A[k] = e.target.value; store.set("hg_assume2", A); renderImpact(); renderHome(); }); });
-$("incTarget").checked = A.inc !== false; $("incTarget").onchange = e => { A.inc = e.target.checked; store.set("hg_assume2", A); renderImpact(); renderHome(); };
+$("scBody").addEventListener("input", e => {
+  const el = e.target; if (el.dataset.f && el.dataset.k) { farm[el.dataset.f][el.dataset.k] = el.value; saveFarm(); updateScenario(); renderHome(); }
+});
+$("scBody").addEventListener("change", e => {
+  const el = e.target; if (el.dataset.unk) { farm.unk[el.dataset.unk] = el.checked; saveFarm(); const keep = scMode; renderScenario(); scMode = keep; renderHome(); }
+});
+$("scBody").addEventListener("click", e => {
+  const m = e.target.closest("[data-mode]"); if (m) { farm[m.dataset.f].mode = m.dataset.mode; saveFarm(); renderScenario(); return; }
+  const b = e.target.closest("[data-sc]"); if (!b) return; const a = b.dataset.sc;
+  if (a === "form") { scMode = "form"; } else if (a === "wizard") { scMode = "wizard"; wizStep = 0; } else if (a === "example") { scMode = "example"; }
+  else if (a === "leave") { scMode = null; } else if (a === "back") { wizStep = Math.max(0, wizStep - 1); }
+  else if (a === "next") { if (wizStep < FIELDS.length - 1) wizStep++; else scMode = null; }
+  else if (a === "clear") { return dialog(t("scClearQ"), `<p>${esc(t("scClearL"))}</p>`, [[t("confirm"), "warn", () => { farm = { base: { v: "" }, mix: { mode: "pp", v: "" }, water: { mode: "pp", v: "" }, rounds: { v: "" }, scen: { v: "" }, unk: {} }; saveFarm(); scMode = null; renderScenario(); renderHome(); }], [t("cancel"), "sec"]]); }
+  renderScenario(); const first = $("scBody").querySelector("input:not([disabled]),button.pri"); if (first && a !== "leave") first.focus({ preventScroll: false });
+});
+/* actual recorded use (kept separate from scenarios) */
+let records = store.get("hg_records", []); if (!Array.isArray(records)) records = [];
+function renderRecords(){
+  $("recList").innerHTML = records.length ? records.map((r, i) => `<li><span>${esc(r.date)} · ${nf(r.mix)} L${r.water != null ? ` (${esc(L === "ar" ? "ماء" : "water")} ${nf(r.water)} L)` : ""}${r.palms != null ? ` · ${nf(r.palms, 0)} ${esc(t("palmsU"))}` : ""}</span><button type="button" class="sec" style="min-height:36px" data-rdel="${i}">${esc(t("recDel"))}</button></li>`).join("") : `<li class="empty">${esc(t("recNone"))}</li>`;
+  const y = new Date().getFullYear(), ry = records.filter(r => String(r.date).startsWith(String(y)));
+  $("recTotal").textContent = ry.length ? t("recTotal", { y, m: nf(ry.reduce((a, r) => a + r.mix, 0)), w: ry.some(r => r.water != null) ? nf(ry.reduce((a, r) => a + (r.water || 0), 0)) : t("unknown") }) : "";
+}
+$("recForm").onsubmit = e => {
+  e.preventDefault(); const d = $("rDate").value, m = num($("rMix").value), w = num($("rWater").value), pl = num($("rPalms").value, { int: true });
+  let err = !d ? (L === "ar" ? "اختر التاريخ." : "Choose a date.") : m.v == null ? (m.e || t("e_num")) : w.e || pl.e || (w.v != null && w.v > m.v ? t("e_water") : "");
+  $("rErr").textContent = err; if (err) return;
+  records.unshift({ date: d, mix: m.v, water: w.v, palms: pl.v }); records.sort((a, b) => String(b.date).localeCompare(String(a.date))); store.set("hg_records", records); $("recForm").reset(); renderRecords();
+};
+$("recList").addEventListener("click", e => { const b = e.target.closest("[data-rdel]"); if (!b) return; const i = +b.dataset.rdel; dialog(t("recDelQ"), "", [[t("confirm"), "warn", () => { records.splice(i, 1); store.set("hg_records", records); renderRecords(); }], [t("cancel"), "sec"]]); });
+function renderImpact(){ renderActivity(); renderScenario(); renderRecords(); }
+function calcImpact(){ return calcScenario(farm); }
 
 /* ---------------- history ---------------- */
 let hFilter = "all";
 function renderHist(){
   const all = hist.map(norm), q = $("hSearch").value.trim().replace(/[^\d]/g, "");
   const cnt = { sus: 0, none: 0, inc: 0 }; all.forEach(r => cnt[r.res]++);
-  const uniq = new Set(all.map(r => r.palm)).size;
+  const uniq = new Set(all.filter(r => !isDemo(r)).map(r => r.palm)).size;
   $("hKpis").innerHTML = [[t("hTotal"), all.length, ""], [t("hUnique"), uniq, ""], [t("sSus"), cnt.sus, "sus"], [t("sNone"), cnt.none, "none"], [t("sInc"), cnt.inc, "inc"]].map(([l, v, c]) => `<div class="kpi ${c}"><b>${nf(v, 0)}</b><span>${esc(l)}</span></div>`).join("");
-  const rows = all.filter(r => (hFilter === "all" || r.res === hFilter) && (!q || String(r.palm) === q));
+  const rows = all.filter(r => (hFilter === "all" || r.res === hFilter || (hFilter === "demo" && isDemo(r)) || (hFilter === "real" && !isDemo(r))) && (!q || String(r.palm) === q));
   $("hist").innerHTML = rows.map(r => `<tr><td data-l="${esc(t("hTime"))}">${esc(fmtT(r.t))}</td><td data-l="${esc(t("hPalm"))}"><b>#${r.palm}</b></td><td><span class="badge ${badgeCls(r.res === "none" ? "ok" : r.res)}">${esc(stLabel(r.res === "none" ? "ok" : r.res))}</span>${r.photo ? ' <span title="photo" aria-label="photo">📷</span>' : ""}</td><td data-l="${esc(t("hSrc"))}">${esc(srcLabel(r.src))}</td><td data-l="${esc(t("hMethod"))}">${esc(methodLabel(r.method))}</td><td class="noprint"><button type="button" class="sec" style="min-height:36px" data-det="${esc(r.id)}">${esc(t("details"))}</button></td></tr>`).join("");
   $("histEmpty").textContent = !all.length ? t("histNone") : !rows.length ? t("histNoMatch") : "";
   $("histEmpty").hidden = !!rows.length;
@@ -565,10 +666,82 @@ $("csvBtn").onclick = () => {
 };
 $("printBtn").onclick = () => { const s = $("v-history"); s.classList.add("printing"); try { window.print(); } catch (e) {} setTimeout(() => s.classList.remove("printing"), 500); };
 
+/* ---------------- Ask Hami assistant ----------------
+   Separate from the sound-analysis engine. With no backend configured, it shows
+   predefined offline help (clearly labelled, not AI). With a backend, it sends only
+   the typed messages, plus an app summary if the user opts in. Never audio or photos. */
+const ASK = { endpoint: (window.HAMI_CONFIG && window.HAMI_CONFIG.assistantEndpoint) || "", msgs: [], last: 0, count: 0, busy: false, MAXLEN: 500, MAXQ: 30, GAP: 4000 };
+const live = () => !!ASK.endpoint;
+function askRenderChrome(){
+  $("askState").textContent = live() ? t("askLive") : t("askOff");
+  $("askShareRow").hidden = !live();
+  $("askInput").placeholder = t("askPh");
+  $("askStarters").innerHTML = t("starters").map((q, i) => `<button type="button" class="chip" data-q="${i}">${esc(q)}</button>`).join("");
+}
+function addMsg(role, text, tag, cls = ""){
+  const d = document.createElement("div"); d.className = "msg " + (role === "user" ? "u" : "a") + (cls ? " " + cls : "");
+  if (tag) { const tg = document.createElement("span"); tg.className = "tag"; tg.textContent = tag; d.appendChild(tg); }
+  d.appendChild(document.createTextNode(text)); $("askLog").appendChild(d); $("askLog").scrollTop = $("askLog").scrollHeight; return d;
+}
+function appSummary(){
+  const c = counts(), real = hist.map(norm).filter(r => !isDemo(r));
+  const scanned = palms.filter(p => S(p) !== "u").map(p => `#${p.id}: ${stLabel(S(p))}`);
+  const o = calcScenario(farm);
+  return [
+    `Analysis: fixed-rule prototype sound analysis, accuracy not validated; trained model loaded: ${tm ? "yes (team test, not validated)" : "no"}.`,
+    `Virtual demonstration farm: 48 palms. Unique palms scanned with real recordings: ${N - c.u}; flagged: ${c.sus}; no pattern detected: ${c.ok}; unclear: ${c.inc}; not scanned: ${c.u}. Real scans: ${real.length}. Demo scans (excluded): ${hist.length - real.length}.`,
+    `Scanned palms: ${scanned.join(", ") || "none"}.`,
+    `Recent real scans: ${real.slice(0, 5).map(r => `#${r.palm} ${new Date(r.t || 0).toISOString().slice(0, 10)} ${r.res}${r.feats ? " rate " + r.feats.rate + "/s" : ""}`).join("; ") || "none"}.`,
+    `Hypothetical scenario inputs: baseline palms ${o.v.base ?? "missing"}, mixture L/palm/round ${o.v.mix ?? "missing"}, water L/palm/round ${o.v.water ?? "missing"}, rounds/year ${o.v.rounds ?? "missing"}, scenario palms ${o.v.scen ?? "missing"}.` + (o.missing.length ? ` Missing: ${o.missing.join(", ")}.` : ` Results: baseline mixture ${o.bm} L/yr, scenario ${o.sm} L/yr, difference ${o.dm} L/yr` + (o.waterMissing ? "; water unknown." : `; water baseline ${o.bw}, scenario ${o.sw}, difference ${o.dw} L/yr.`))
+  ].join("\n");
+}
+function offlineAnswer(q, idx){
+  const k = idx != null ? ["scan", "result", "impact", "water", "palms"][idx] :
+    /which palms|scanned|already|فحصتها|المفحوصة|النخيل التي/i.test(q) ? "palms" :
+    /water|ماء|مياه|don.?t know|لا أعرف/i.test(q) ? "water" :
+    /result|mean|نتيجة|تعني|معنى/i.test(q) ? "result" :
+    /impact|estimate|set ?up|figures|الأثر|تقدير|إعداد|الأرقام/i.test(q) ? "impact" :
+    /scan|record|فحص|أفحص|افحص|تسجيل/i.test(q) ? "scan" : "default";
+  if (k === "scan") return t("off_scan");
+  if (k === "result") { const r = hist.map(norm).filter(x => !isDemo(x))[0]; return t("off_result") + (r ? "\n\n" + t("off_last", { p: r.palm, d: fmtT(r.t), r: resLabel(r.res) }) : ""); }
+  if (k === "impact" || k === "water") { const o = calcScenario(farm); const base = k === "water" ? t("off_water") : t("off_impact"); return base + "\n\n" + (o.missing.length ? t("off_missing", { m: o.missing.map(FSHORT).join(L === "ar" ? "، " : ", ") }) : t("off_ready", { s: t("resSum", { s: nf(o.v.scen, 0), b: nf(o.v.base, 0), bm: nf(o.bm), sm: nf(o.sm), dm: nf(o.dm), wt: o.waterMissing ? t("wUnknown") : t("wKnown", { dw: nf(o.dw) }) }) })); }
+  if (k === "palms") { const l = palms.filter(p => S(p) !== "u"); return l.length ? t("off_palms", { n: l.length, l: l.map(p => `#${p.id} (${stLabel(S(p))})`).join(L === "ar" ? "، " : ", ") }) : t("off_palmsNone"); }
+  return t("off_default");
+}
+async function ask(q, idx){
+  q = (q || "").trim(); if (!q || ASK.busy) return;
+  if (q.length > ASK.MAXLEN) return addMsg("a", t("askLong"), "", "err");
+  if (ASK.count >= ASK.MAXQ) return addMsg("a", t("askLimit"), "", "err");
+  if (Date.now() - ASK.last < ASK.GAP) return addMsg("a", t("askWait"), "", "err");
+  ASK.last = Date.now(); ASK.count++; addMsg("user", q);
+  if (!live()) { addMsg("a", offlineAnswer(q, idx), t("offTag")); return; }
+  ASK.busy = true; $("askSend").disabled = true; const pending = addMsg("a", t("askThinking"), t("aiTag"));
+  ASK.msgs.push({ role: "user", content: q });
+  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 25000);
+  try {
+    const res = await fetch(ASK.endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang: L, messages: ASK.msgs.slice(-10), context: $("askShare").checked ? appSummary() : null }), signal: ctl.signal });
+    if (res.status === 429) throw Object.assign(new Error("rate"), { rate: true });
+    if (!res.ok) throw new Error("http " + res.status);
+    const data = await res.json(); const reply = typeof data.reply === "string" ? data.reply.slice(0, 4000) : "";
+    if (!reply) throw new Error("empty");
+    pending.remove(); addMsg("a", reply, t("aiTag")); ASK.msgs.push({ role: "assistant", content: reply });
+  } catch (e) {
+    ASK.msgs.pop(); pending.remove(); addMsg("a", e.rate ? t("askRate") : t("askErr"), "", "err");
+  } finally { clearTimeout(to); ASK.busy = false; $("askSend").disabled = false; }
+}
+function askOpen(open){ $("askPanel").hidden = !open; $("askBtn").setAttribute("aria-expanded", open); if (open) { askRenderChrome(); $("askInput").focus(); } else $("askBtn").focus(); }
+$("askBtn").onclick = () => askOpen($("askPanel").hidden);
+$("askClose").onclick = () => askOpen(false);
+$("askPanel").addEventListener("keydown", e => { if (e.key === "Escape") askOpen(false); });
+$("askForm").onsubmit = e => { e.preventDefault(); const v = $("askInput").value; $("askInput").value = ""; ask(v); };
+$("askStarters").onclick = e => { const b = e.target.closest("[data-q]"); if (b) ask(b.textContent, +b.dataset.q); };
+$("askShare").onchange = e => { if (!e.target.checked) return; e.target.checked = false; dialog(t("askShareQ"), `<p>${esc(t("askShareL"))}</p>`, [[t("confirm"), "pri", () => { $("askShare").checked = true; }], [t("cancel"), "sec"]]); };
+
 /* ---------------- render all / start ---------------- */
 function renderAll(){ renderHome(); renderFarm(); renderRegion(); renderHist(); renderImpact(); renderPalmSel(); ringStep(); drawRing(); drawSide(); }
 window.addEventListener("storage", e => { if (["hg2_palms", "hg_hist"].includes(e.key)) { palms = store.get("hg2_palms", palms); hist = store.get("hg_hist", hist); renderAll(); } });
 document.addEventListener("click", e => { if (e.target.closest("#scanSel")) { renderPalmSel(); } });
 applyLang(); route(); drawWave();
-window.HG_TEST = { analyse, synth, calcImpact, counts, norm };
+if (window.HamiModel) window.HamiModel.load().then(() => { renderHome(); });
+window.HG_TEST = { analyse, synth, calcScenario, counts, norm };
 })();

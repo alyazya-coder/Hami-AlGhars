@@ -62,7 +62,7 @@
    <div class="card"><h3 data-i="recentT"></h3><ul class="clean mini" id="dRecent"></ul><a href="#history" data-i="seeAll"></a></div>
   </div>
   <div class="stack16">
-   <div class="card"><h3><span data-i="modeT"></span></h3><dl class="kv" id="dMode"></dl></div>
+   <div class="card"><div id="dMode"></div></div>
    <div class="card"><h3><span data-i="alertsT"></span><span class="badge b-sim" data-i="simB"></span></h3><ul class="clean mini" id="dAlerts"></ul><a href="#region" data-i="seeRegion"></a></div>
    <div class="card"><h3 data-i="impSumT"></h3><p id="dImpact" style="margin:0"></p><a href="#impact" data-i="seeCalc"></a></div>
   </div>
@@ -127,7 +127,7 @@
     <h3 data-n="4"><span data-i="st4"></span></h3>
     <div id="resultBox"><p class="empty" data-i="resEmpty"></p></div>
    </div>
-   <div class="card"><h3 data-i="methodT"></h3><p class="hint" style="margin-top:0" data-i="methodL"></p></div>
+   <div class="card"><div id="sMode"></div></div>
   </div>
  </div>
 </section>
@@ -196,29 +196,29 @@
 
 <!-- ================= IMPACT ================= -->
 <section class="view" id="v-impact" aria-labelledby="h-impact">
- <div class="phead"><div><h2 id="h-impact"><span data-i="impT"></span> <span class="badge b-sim" data-i="hypoB"></span></h2><p class="lead" data-i="impL"></p></div></div>
- <p class="note risk" style="margin:0 0 14px;font-weight:600" data-i="impDisc"></p>
+ <div class="phead"><div><h2 id="h-impact" data-i="impT"></h2><p class="lead" data-i="impL"></p></div></div>
  <div class="g2">
-  <div class="card">
-   <h3 data-i="assumT"></h3>
-   <label class="f" for="aMix" data-i="aMix"></label><input type="number" id="aMix" min="0" step="0.1" inputmode="decimal"><p class="err" id="eMix"></p>
-   <label class="f" for="aWater" data-i="aWater"></label><input type="number" id="aWater" min="0" step="0.1" inputmode="decimal"><p class="err" id="eWater"></p>
-   <label class="f" for="aRounds" data-i="aRounds"></label><input type="number" id="aRounds" min="0" step="1" inputmode="numeric"><p class="err" id="eRounds"></p>
-   <p class="hint" data-i="mixVsPest"></p>
-   <h3 style="margin-top:16px" data-i="dataT"></h3>
-   <dl class="kv" id="impData"></dl>
-   <label class="toggle" style="margin-top:8px"><input type="checkbox" id="incTarget" checked><span data-i="incTarget"></span></label>
-   <p class="hint" data-i="incNote"></p>
+  <div class="stack16">
+   <div class="card"><h3 data-i="actT"></h3><p class="hint" style="margin-top:0" data-i="actL"></p>
+    <div class="kpis" id="actKpis" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0"></div>
+    <h3 style="font-size:15px" data-i="actChart"></h3><div id="actChartBox"></div>
+   </div>
+   <div class="card"><h3 data-i="recT"></h3><p class="hint" style="margin-top:0" data-i="recL"></p>
+    <form id="recForm" class="noprint" novalidate>
+     <div class="g2e" style="gap:8px">
+      <div><label class="f" for="rDate" data-i="recDate"></label><input type="date" id="rDate" required style="font:inherit;font-size:16px;min-height:44px;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px"></div>
+      <div><label class="f" for="rMix" data-i="recMix"></label><input type="number" id="rMix" min="0" step="0.1" inputmode="decimal"></div>
+      <div><label class="f" for="rWater" data-i="recWater"></label><input type="number" id="rWater" min="0" step="0.1" inputmode="decimal"></div>
+      <div><label class="f" for="rPalms" data-i="recPalms"></label><input type="number" id="rPalms" min="0" step="1" inputmode="numeric"></div>
+     </div>
+     <p class="err" id="rErr"></p>
+     <button class="sec" type="submit" data-i="recAdd"></button>
+    </form>
+    <ul class="clean mini" id="recList" style="margin-top:8px"></ul><p class="hint" id="recTotal"></p>
+   </div>
   </div>
   <div class="stack16">
-   <div class="card">
-    <h3 data-i="resT"></h3>
-    <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px" id="impKpis"></div>
-    <h3 style="margin-top:6px;font-size:15px" data-i="chartMix"></h3><div class="cmp" id="cmpMix"></div>
-    <h3 style="margin-top:14px;font-size:15px" data-i="chartWater"></h3><div class="cmp" id="cmpWater"></div>
-    <p class="hint" id="impMsg"></p>
-   </div>
-   <div class="card"><h3 data-i="howCalcT"></h3><div class="formula" id="formula"></div><p class="hint" data-i="noAdd"></p></div>
+   <div class="card" id="scCard"><h3><span data-i="scT"></span><span class="badge b-sim" data-i="scSub"></span></h3><div id="scBody" aria-live="polite"></div></div>
    <div class="card"><h3 data-i="benT"></h3><ul class="list" id="benList"></ul><p class="hint" data-i="benNote"></p></div>
   </div>
  </div>
@@ -241,12 +241,24 @@
  </div>
 </section>
 </main>
-<footer><span data-i="foot"></span></footer>
+
 
 <dialog id="dlg" aria-labelledby="dlgT"><h3 id="dlgT"></h3><div id="dlgBody" style="margin:10px 0 16px"></div><div class="row" id="dlgBtns"></div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<button type="button" class="askfab" id="askBtn" aria-haspopup="dialog" aria-controls="askPanel" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span data-i="askBtn"></span></button>
+<div class="askpanel" id="askPanel" role="dialog" aria-modal="false" aria-labelledby="askTitle" hidden>
+ <div class="askhead"><b id="askTitle" data-i="askT"></b><button type="button" class="tbtn" id="askClose" style="color:inherit;border-color:var(--line)"><span aria-hidden="true">✕</span><span class="sr" data-i="askClose"></span></button></div>
+ <p class="askstate" id="askState"></p>
+ <div class="asklog" id="askLog" aria-live="polite"></div>
+ <div class="chips askstarters" id="askStarters"></div>
+ <label class="toggle askshare" id="askShareRow" hidden><input type="checkbox" id="askShare"><span data-i="askShare"></span></label>
+ <form id="askForm" class="askform"><label for="askInput" class="sr" data-i="askPh"></label><input id="askInput" maxlength="500" autocomplete="off"><button class="pri" type="submit" id="askSend" data-i="askSend"></button></form>
+ <p class="hint askpriv" data-i="askPriv"></p>
+</div>
+<script src="assets/config.js"></script>
 <script src="assets/i18n.js"></script>
+<script src="assets/model.js"></script>
 <script src="assets/app.js"></script>
 </body>
 </html>
