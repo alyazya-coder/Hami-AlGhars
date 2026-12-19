@@ -164,6 +164,15 @@ User testing: Our working MVP was tested by two users with agricultural backgrou
 
 No trained AI model is currently part of the app.
 
+## Changes since Milestone 3
+
+- Improved acoustic screening and result interpretation.
+- Separated demonstration scans from actual farm statistics.
+- Enhanced environmental impact calculations and resource tracking.
+- Developed a machine learning training pipeline and model integration framework.
+- Added bilingual interactive assistance through Ask Hami, currently operating in offline mode.
+- Secured preliminary research collaboration with a UAEU date palm research centre, with potential access to over 200 date palm offshoots for future trials.
+
 ## 14. Team
 
 - Latifa Al Mazrouei
