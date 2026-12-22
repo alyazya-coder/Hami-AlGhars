@@ -288,3 +288,10 @@ mlEval:"Evaluated on {g} held-out palms/groups ({d}): balanced accuracy {ba}, AU
 kProb:"Model probability",kProbW:"(mean of {n} one-second windows)",kModelEval:"Model evaluation",
 incWhy:Object.assign({},window.HG_T.en.incWhy,{mlMid:"The model probability is between 30% and 70%."})
 });
+
+Object.assign(window.HG_T.ar, {"askBtn": "عَوْن", "askT": "عَوْن — مساعدك الزراعي", "askOff": "مساعد زراعي محلي: إرشادات وملخصات من بيانات التطبيق، دون اتصال بالذكاء الاصطناعي.", "offTag": "عَوْن • مساعدة محلية", "awnFarm": "ملخص المزرعة الافتراضية: {n} نخلة مفحوصة، {s} تحتاج متابعة، {o} لم يُرصد فيها النمط المستهدف، {i} غير واضحة، {u} لم تُفحص. عينات المحاكاة مستبعدة.", "awnRing": "الحلقة الذكية تصور مستقبلي لأربع وحدات استشعار حول الجذع. المحاكاة توضح مقارنة الإشارات من الاتجاهات الأربعة، ولا تتصل بجهاز فعلي.", "awnPest": "قد تشمل علامات الإصابة ثقوباً وإفرازات وأليافاً ممضوغة وضعف التاج. وثّق الملاحظات واستعن بمختص للتأكد قبل أي علاج.", "off_default": "أستطيع مساعدتك في الفحص، النتائج، الأثر البيئي، ملخص المزرعة، علامات الإصابة والحلقة الذكية."});
+
+Object.assign(window.HG_T.en, {"askBtn": "AWN", "askT": "AWN — Your Agricultural Assistant", "askOff": "Local agricultural assistant: guided answers and app-data summaries, without a connected AI service.", "offTag": "AWN • Local help", "awnFarm": "Virtual farm summary: {n} palms scanned, {s} flagged for follow-up, {o} with no target pattern detected, {i} unclear, {u} not scanned. Demo samples excluded.", "awnRing": "The smart ring is a future concept with four sensing units around the trunk. The simulation compares signals from four directions and is not connected to hardware.", "awnPest": "Possible signs include holes, oozing, chewed fibres and crown decline. Document observations and consult a specialist for confirmation before treatment.", "off_default": "I can help with scanning, results, environmental impact, farm summaries, infestation signs and the smart ring."});
+
+window.HG_T.ar.starters.push("ملخص المزرعة","علامات الإصابة","الحلقة الذكية");
+window.HG_T.en.starters.push("Farm summary","Signs of infestation","Smart ring");

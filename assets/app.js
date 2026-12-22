@@ -666,7 +666,7 @@ $("csvBtn").onclick = () => {
 };
 $("printBtn").onclick = () => { const s = $("v-history"); s.classList.add("printing"); try { window.print(); } catch (e) {} setTimeout(() => s.classList.remove("printing"), 500); };
 
-/* ---------------- Ask Hami assistant ----------------
+/* ---------------- AWN agricultural assistant ----------------
    Separate from the sound-analysis engine. With no backend configured, it shows
    predefined offline help (clearly labelled, not AI). With a backend, it sends only
    the typed messages, plus an app summary if the user opts in. Never audio or photos. */
@@ -696,12 +696,18 @@ function appSummary(){
   ].join("\n");
 }
 function offlineAnswer(q, idx){
-  const k = idx != null ? ["scan", "result", "impact", "water", "palms"][idx] :
+  const k = idx != null ? ["scan", "result", "impact", "water", "palms", "farm", "pest", "ring"][idx] :
+    /smart ring|الحلقة|microphone|الميكروفون/i.test(q) ? "ring" :
+    /symptom|signs|weevil|infestation|سوسة|السوسة|أعراض|علامات/i.test(q) ? "pest" :
+    /farm summary|how many|ملخص|كم نخلة|عدد النخيل|إحصائيات/i.test(q) ? "farm" :
     /which palms|scanned|already|فحصتها|المفحوصة|النخيل التي/i.test(q) ? "palms" :
     /water|ماء|مياه|don.?t know|لا أعرف/i.test(q) ? "water" :
     /result|mean|نتيجة|تعني|معنى/i.test(q) ? "result" :
     /impact|estimate|set ?up|figures|الأثر|تقدير|إعداد|الأرقام/i.test(q) ? "impact" :
     /scan|record|فحص|أفحص|افحص|تسجيل/i.test(q) ? "scan" : "default";
+  if (k === "farm") { const c = counts(); return t("awnFarm", {n:N-c.u,s:c.sus,o:c.ok,i:c.inc,u:c.u}); }
+  if (k === "pest") return t("awnPest");
+  if (k === "ring") return t("awnRing");
   if (k === "scan") return t("off_scan");
   if (k === "result") { const r = hist.map(norm).filter(x => !isDemo(x))[0]; return t("off_result") + (r ? "\n\n" + t("off_last", { p: r.palm, d: fmtT(r.t), r: resLabel(r.res) }) : ""); }
   if (k === "impact" || k === "water") { const o = calcScenario(farm); const base = k === "water" ? t("off_water") : t("off_impact"); return base + "\n\n" + (o.missing.length ? t("off_missing", { m: o.missing.map(FSHORT).join(L === "ar" ? "، " : ", ") }) : t("off_ready", { s: t("resSum", { s: nf(o.v.scen, 0), b: nf(o.v.base, 0), bm: nf(o.bm), sm: nf(o.sm), dm: nf(o.dm), wt: o.waterMissing ? t("wUnknown") : t("wKnown", { dw: nf(o.dw) }) }) })); }
