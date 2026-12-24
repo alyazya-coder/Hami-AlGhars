@@ -223,3 +223,9 @@ footer{max-width:1180px;margin:0 auto;padding:0 max(3vw,14px) 24px;color:var(--m
   section.view{display:none!important}section.view.printing{display:block!important}
   .card{box-shadow:none;border-color:#ccc}
 }
+
+/* model training section */
+.kpis.tr2{grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0}
+.kpis.tr4{grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0}
+@media(max-width:520px){.kpis.tr4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpis.tr2 .kpi b,.kpis.tr4 .kpi b{font-size:clamp(20px,2.4vw,26px)}

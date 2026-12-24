@@ -52,8 +52,8 @@ Mobile: ![Mobile scan](docs/screenshots/mobile-scan-ar.png)
 | Page | What works | Status |
 |---|---|---|
 | **Dashboard** | Totals, unique palms scanned / not scanned, suspected / no indicators, progress bar, recent scans, simulated alerts, impact summary, current analysis mode, Start Palm Scan button. All values computed from saved data. | Working |
-| **Palm scan** | Palm selection; 10-second microphone recording with timer and early stop; audio upload; waveform; three **synthetic** demo samples; optional photo with preview / replace / remove; result card; permission and file errors handled; duplicate scans prevented. | Working (analysis is experimental) |
-| **Advanced settings** | Load a Teachable Machine audio model from a URL (mic and uploaded files). Never loaded automatically. **No trained model exists for this project yet.** | Implemented, untested with a real model |
+| **Palm scan** | Palm selection; upload of original 8,000 Hz WAV recordings (microphone recording is not available in this testing version); waveform; three **synthetic** demo samples; optional photo with preview / replace / remove; result card; permission and file errors handled; duplicate scans prevented. | Working (analysis is experimental) |
+| **Advanced settings** | Removed in this dataset-demonstration version (the optional Teachable Machine model loader, its microphone path and its alternative upload path no longer exist). Older scan records made with it are still shown in history. |
 | **Farm** | Virtual 48-palm demonstration farm with visible IDs, status colours + icons, legend, filters, details panel (latest result, last scan, previous scans, photos), scan/rescan button. | Working |
 | **Regional alerts** | Schematic map, legend, simulated suspected cases, grouped simulated alerts with timestamps, simulation-only reset, future workflow. | **Simulation** |
 | **Smart ring** | Side-view and top-down SVG illustrations, N/E/S/W microphones, simulated relative signal levels, wind and directional-source controls, "Simulate suspected sound-source localisation". | **Simulation of a future concept** |
@@ -69,7 +69,7 @@ Mobile: ![Mobile scan](docs/screenshots/mobile-scan-ar.png)
 - `assets/i18n.js` — all Arabic and English interface text.
 - `assets/app.js` — application logic.
 - **Storage (this browser only):** `localStorage` for palms, scan history, simulation and calculator values; `IndexedDB` for reduced-size copies of attached photos. Nothing is uploaded.
-- Optional: TensorFlow.js + `speech-commands` are loaded from jsDelivr **only** when a user loads a Teachable Machine model.
+- No external model libraries are loaded (the Teachable Machine option and its TensorFlow.js / `speech-commands` scripts were removed).
 - `train_hami.py` — offline script to train/test a classifier on labelled WAV recordings, splitting by recording.
 
 ## 7. The acoustic analysis currently implemented
@@ -94,6 +94,24 @@ Result rules (thresholds **set by hand on synthetic samples**, not calibrated on
 **About earlier percentages:** previous versions showed values such as 95%, 96% or 100%. These came from a logistic function of the pulse rate, `1 / (1 + e^(−1.6 × (rate − 2)))`. They were **not** an accuracy, a disease probability or a validated confidence, so they have been **removed** from the interface. For older saved scans, the value is kept only in the details view, labelled "Legacy score (earlier version's calculation, not a probability)".
 
 **Limitations:** not validated on real palms; wind, other insects and nearby sounds can cause wrong results; phone microphones are less sensitive than contact sensors; the synthetic demo samples are computer-generated.
+
+### 7b. Experimental trained model (TreeVibes audio)
+
+When `model/hami_model.json` loads successfully, uploads and recordings are scored by an **experimental logistic-regression model** instead of the rule-based analysis above. The page shows **“Trained model loaded · experimental”** only after a successful load; if loading fails it shows an error and scanning is blocked.
+
+- Training completed using real labeled TreeVibes audio: **1,943** training recordings, **38,770** one-second training windows.
+- **505** separate development evaluation recordings: **71.8% balanced accuracy** at a 0.5 cutoff. Balanced accuracy is an evaluation metric over a set of recordings, **not** confidence that a particular tree is infested.
+- **Flagged-result wording:** when the trained model flags a recording, the result says: “The experimental model flagged this recording as having patterns associated with infestation-related audio. This does not confirm infestation.” (Arabic equivalent provided). Pulse count, pulse rate and sound level appear underneath as **descriptive measurements** from the separate prototype analysis; they are not the model's inputs or the reason for its decision.
+- Website thresholds (unchanged): score ≥ 0.7 → suspected indicators; score ≤ 0.3 → no indicators; otherwise inconclusive. Scores are uncalibrated.
+- Separate positive-only test: **1,644** recordings → **769** flagged, **820** inconclusive, **55** no indicators. This set has no negative recordings, so it cannot measure false alarms.
+- The labels describe infestation-related audio; they do **not** establish tree health or identify Red Palm Weevil specifically. All source audio is 8 kHz; phone microphones are untested.
+- Uncompressed WAV uploads are read by a native decoder at their original sample rate, then resampled with the model's own deterministic resampler (`hami-polyphase-hamming-v1`).
+- **Scan restrictions while the trained model is active:**
+  - Only uncompressed WAV files whose **original sample rate is 8,000 Hz** are accepted. The rate is checked on the decoded file *before* any resampling. Other rates, compressed formats (MP3/OGG/M4A…) and non-WAV files are rejected with a message, and nothing is converted automatically.
+  - **Microphone recording is removed from the scan page** (the record button is hidden and recording instructions were replaced), because the model was trained only on 8 kHz recordings and phone microphones are untested.
+  - If the model **fails to load**, scanning is **blocked** (upload and microphone disabled, error shown). The old rule-based analysis is **not** used as a fallback for real scans. While the model is still loading, scanning is unavailable.
+  - The synthetic demo samples (labelled demo, excluded from farm statistics) are unchanged. The optional Teachable Machine option was **removed** (no model loading, no microphone path, no alternative upload path), so no path bypasses these restrictions.
+- Full training details, data handling and reproduction steps: [`ml/README.md`](ml/README.md); metrics in `results/metrics.json`.
 
 ## 8. Simulation limitations
 
@@ -152,8 +170,8 @@ User testing: Our working MVP was tested by two users with agricultural backgrou
 ## 12. Setup and usage
 
 - **Online:** open the live MVP link.
-- **Locally:** download the repository and run `python3 -m http.server 8000` in its folder, then open `http://localhost:8000`. (Microphone recording needs `https` or `localhost`.)
-- **Use:** Palm scan → select a palm → record 10 s with the phone against the trunk, upload a file, or try a synthetic demo sample → optionally attach a photo → read the experimental result. Review palms on the Farm page and all scans on the History page.
+- **Locally:** download the repository and run `python3 -m http.server 8000` in its folder, then open `http://localhost:8000`. Do not open `index.html` directly as a file: browsers block loading the model from `file://`, and the page will show an error and block scanning.
+- **Use:** Palm scan → select a palm → upload an original WAV file recorded at 8,000 Hz (for example a TreeVibes dataset recording), or try a synthetic demo sample → optionally attach a photo → read the experimental result. Review palms on the Farm page and all scans on the History page.
 - **Data:** stays in your browser. Clearing browser data removes it.
 
 ## 13. AI tools used

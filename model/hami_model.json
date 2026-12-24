@@ -1,4 +1,336 @@
 {
- "available": false,
- "reason": "No model has been trained yet: no real, licensed, labelled palm recordings were available. Run ml/train_model.py with a real dataset to replace this file. Until then the app uses prototype rule-based analysis (simulation mode for AI)."
+  "format": "hami-logreg-v1",
+  "preprocessing": "hami-polyphase-hamming-v1",
+  "status": "experimental_not_validated_for_field_use",
+  "sample_rate": 16000,
+  "window_seconds": 1,
+  "aggregation": "mean_window_probability",
+  "labels": {
+    "0": "no infestation sounds indicated by dataset label",
+    "1": "infestation sounds indicated by dataset label"
+  },
+  "coef": [
+    -0.17883717704016353,
+    0.20559192126425962,
+    -2.0553292527091447,
+    0.5288083389410605,
+    -0.3473451462951984,
+    -2.984915827660247,
+    2.535108393841589,
+    -4.242624295871232,
+    3.530862976912645,
+    0.2584115892192407,
+    -0.6846919345068518,
+    -0.20343148805040173,
+    -0.6193418656762191,
+    0.6049934107005407,
+    0.1722356491811473
+  ],
+  "intercept": 0.19076554568192905,
+  "mean": [
+    -10.061462455520859,
+    0.02547453750470307,
+    0.3384958989272723,
+    0.6621297986884566,
+    1.2929129805004322,
+    -0.06477827538730899,
+    -1.0987527781271549,
+    -4.958125241192859,
+    -14.011320863486437,
+    -12.936850219989992,
+    0.5251426474777824,
+    0.0031202559925358813,
+    2.2569937897856627,
+    1.6212610799028893,
+    -4.5381364868019265
+  ],
+  "std": [
+    1.4958389289079261,
+    1.305126295500123,
+    1.015059702305566,
+    0.6440293477254052,
+    0.4692556348542674,
+    0.8843755965604243,
+    1.031487861225159,
+    1.4346456601733657,
+    0.8859532912809215,
+    0.2921640395947081,
+    1.5916838949098582,
+    0.01288219664275773,
+    1.498462756261432,
+    1.0106305925907602,
+    0.7483724019908845
+  ],
+  "thresholds": {
+    "clear": 0.3,
+    "flag": 0.7
+  },
+  "evaluation": {
+    "created": "2026-12-22",
+    "dataset_name": "TreeVibes supplied field archives; external test is positive-only",
+    "groups_test": {
+      "0": 0,
+      "1": 9
+    },
+    "test_recording_metrics": {
+      "n": 1644,
+      "class_counts": {
+        "0": 0,
+        "1": 1644
+      },
+      "accuracy": null,
+      "balanced_accuracy": null,
+      "roc_auc": null,
+      "recall_by_class_at_0_5": {
+        "0": null,
+        "1": 0.8351581508515815
+      },
+      "group_balanced_accuracy": null,
+      "mean_positive_group_recall_at_0_5": 0.9378049057331926,
+      "confusion_matrix_rows_actual_columns_predicted_0_1": [
+        [
+          0,
+          0
+        ],
+        [
+          271,
+          1373
+        ]
+      ],
+      "website_thresholds": {
+        "clear": 0.3,
+        "flag": 0.7
+      },
+      "website_results": {
+        "0": {
+          "n": 0,
+          "flagged": 0,
+          "no_indicators": 0,
+          "inconclusive": 0
+        },
+        "1": {
+          "n": 1644,
+          "flagged": 769,
+          "no_indicators": 55,
+          "inconclusive": 820
+        }
+      },
+      "per_group": {
+        "folder_26": {
+          "n": 27,
+          "label": 1,
+          "recall_at_0_5": 1.0,
+          "mean_score": 0.8668975273591704
+        },
+        "folder_27": {
+          "n": 18,
+          "label": 1,
+          "recall_at_0_5": 1.0,
+          "mean_score": 0.8789563565950956
+        },
+        "folder_28": {
+          "n": 20,
+          "label": 1,
+          "recall_at_0_5": 1.0,
+          "mean_score": 0.7359746782900188
+        },
+        "folder_29": {
+          "n": 20,
+          "label": 1,
+          "recall_at_0_5": 1.0,
+          "mean_score": 0.9205042031831118
+        },
+        "folder_30": {
+          "n": 20,
+          "label": 1,
+          "recall_at_0_5": 0.95,
+          "mean_score": 0.7605550086973312
+        },
+        "folder_31": {
+          "n": 20,
+          "label": 1,
+          "recall_at_0_5": 1.0,
+          "mean_score": 0.8122265925044498
+        },
+        "folder_32": {
+          "n": 753,
+          "label": 1,
+          "recall_at_0_5": 0.7131474103585658,
+          "mean_score": 0.5732864726398352
+        },
+        "folder_33": {
+          "n": 753,
+          "label": 1,
+          "recall_at_0_5": 0.9309428950863213,
+          "mean_score": 0.7221527786610806
+        },
+        "folder_34": {
+          "n": 13,
+          "label": 1,
+          "recall_at_0_5": 0.8461538461538461,
+          "mean_score": 0.7444838587417861
+        }
+      },
+      "interpretation": "Positive-only external test. Neither overall detection accuracy nor false-positive rate can be established."
+    },
+    "development_holdout": {
+      "n": 505,
+      "class_counts": {
+        "0": 359,
+        "1": 146
+      },
+      "accuracy": 0.6851485148514852,
+      "balanced_accuracy": 0.7175945358110428,
+      "roc_auc": 0.7499523028198571,
+      "recall_by_class_at_0_5": {
+        "0": 0.6406685236768802,
+        "1": 0.7945205479452054
+      },
+      "group_balanced_accuracy": 0.6744725277923287,
+      "mean_positive_group_recall_at_0_5": 0.6112721417069242,
+      "confusion_matrix_rows_actual_columns_predicted_0_1": [
+        [
+          230,
+          129
+        ],
+        [
+          30,
+          116
+        ]
+      ],
+      "website_thresholds": {
+        "clear": 0.3,
+        "flag": 0.7
+      },
+      "website_results": {
+        "0": {
+          "n": 359,
+          "flagged": 87,
+          "no_indicators": 126,
+          "inconclusive": 146
+        },
+        "1": {
+          "n": 146,
+          "flagged": 83,
+          "no_indicators": 8,
+          "inconclusive": 55
+        }
+      },
+      "per_group": {
+        "folder_12": {
+          "n": 5,
+          "label": 1,
+          "recall_at_0_5": 0.4,
+          "mean_score": 0.5155389036529394
+        },
+        "folder_15": {
+          "n": 45,
+          "label": 1,
+          "recall_at_0_5": 1.0,
+          "mean_score": 0.9667932164936406
+        },
+        "folder_25": {
+          "n": 27,
+          "label": 0,
+          "recall_at_0_5": 0.8518518518518519,
+          "mean_score": 0.3398612685035892
+        },
+        "folder_35": {
+          "n": 332,
+          "label": 0,
+          "recall_at_0_5": 0.6234939759036144,
+          "mean_score": 0.47099971445276145
+        },
+        "folder_4": {
+          "n": 27,
+          "label": 1,
+          "recall_at_0_5": 0.07407407407407407,
+          "mean_score": 0.3492801782771557
+        },
+        "folder_5": {
+          "n": 69,
+          "label": 1,
+          "recall_at_0_5": 0.9710144927536232,
+          "mean_score": 0.6955547010538431
+        }
+      },
+      "interpretation": "Two-class development holdout, previously examined for the baseline."
+    },
+    "cross_validation": [
+      {
+        "C": 0.01,
+        "fold_group_balanced_accuracies": [
+          0.8785544690661012,
+          0.7780180840664712,
+          0.7765756302521009,
+          0.49264705882352944
+        ],
+        "mean": 0.7314488105520507
+      },
+      {
+        "C": 0.1,
+        "fold_group_balanced_accuracies": [
+          0.9240305338794534,
+          0.7894316145324209,
+          0.8017857142857143,
+          0.5
+        ],
+        "mean": 0.7538119656743971
+      },
+      {
+        "C": 1.0,
+        "fold_group_balanced_accuracies": [
+          0.9277854191329105,
+          0.7626282991202347,
+          0.8122899159663866,
+          0.5
+        ],
+        "mean": 0.7506759085548829
+      },
+      {
+        "C": 10.0,
+        "fold_group_balanced_accuracies": [
+          0.9261038047831347,
+          0.7594024926686217,
+          0.8122899159663866,
+          0.5
+        ],
+        "mean": 0.7494490533545357
+      }
+    ],
+    "selected_C": 0.1,
+    "training_recordings": 1943,
+    "training_windows": 38770,
+    "training_groups": [
+      "folder_1",
+      "folder_10",
+      "folder_11",
+      "folder_13",
+      "folder_14",
+      "folder_16",
+      "folder_17",
+      "folder_18",
+      "folder_19",
+      "folder_2",
+      "folder_20",
+      "folder_21",
+      "folder_22",
+      "folder_23",
+      "folder_24",
+      "folder_3",
+      "folder_6",
+      "folder_7",
+      "folder_8",
+      "folder_9"
+    ],
+    "warnings": [
+      "External test contains no negative class; accuracy, balanced accuracy and ROC AUC are unavailable.",
+      "Positive-only recall does not establish a low false-alarm rate.",
+      "Dataset audio labels do not establish tree health or Red Palm Weevil species.",
+      "All supplied WAV files are 8 kHz; upsampling adds no information above 4 kHz.",
+      "The model is uncalibrated and unvalidated for phone microphones and real palm deployment.",
+      "Source folders are proxies for independence; near-duplicates and tree identity are not verified.",
+      "One-second windows inherit folder labels; infestation may be inaudible in some windows."
+    ]
+  }
 }

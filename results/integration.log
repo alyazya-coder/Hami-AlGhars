@@ -1,0 +1,87 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "file": "clean/folder_7/F_20200222133626_1_T22.7.wav",
+      "passed": true,
+      "windows": 20,
+      "score": 0.1882177866192197,
+      "website_result": "none"
+    },
+    {
+      "file": "clean/folder_25/F_20200524144643_1.wav",
+      "passed": true,
+      "windows": 20,
+      "score": 0.07707206524535949,
+      "website_result": "none"
+    },
+    {
+      "file": "clean/folder_35/F_20200218000001_17_T8.6.wav",
+      "passed": true,
+      "windows": 20,
+      "score": 0.32650866949661317,
+      "website_result": "inc"
+    },
+    {
+      "file": "infested/folder_15/F_20200515105743_1_T24.8.wav",
+      "passed": true,
+      "windows": 6,
+      "score": 0.9961965284768256,
+      "website_result": "sus"
+    },
+    {
+      "file": "test/folder_26/F_20200529180809_1_T26.4.wav",
+      "passed": true,
+      "windows": 20,
+      "score": 0.9644444762384019,
+      "website_result": "sus"
+    },
+    {
+      "file": "test/folder_32/F_20200610171753_1.wav",
+      "passed": true,
+      "windows": 20,
+      "score": 0.16100767306206779,
+      "website_result": "none"
+    },
+    {
+      "file": "uint8_stereo.wav",
+      "passed": true,
+      "windows": 2,
+      "score": 1.0,
+      "website_result": "sus"
+    },
+    {
+      "file": "int16_stereo.wav",
+      "passed": true,
+      "windows": 2,
+      "score": 1.0,
+      "website_result": "sus"
+    },
+    {
+      "file": "int32_stereo.wav",
+      "passed": true,
+      "windows": 2,
+      "score": 1.0,
+      "website_result": "sus"
+    },
+    {
+      "file": "float32_stereo.wav",
+      "passed": true,
+      "windows": 2,
+      "score": 1.0,
+      "website_result": "sus"
+    },
+    {
+      "file": "float64_stereo.wav",
+      "passed": true,
+      "windows": 2,
+      "score": 1.0,
+      "website_result": "sus"
+    }
+  ],
+  "source_groups_disjoint": true,
+  "decoded_hashes_disjoint": true,
+  "native_wav_upload_handler_tested": true,
+  "invalid_model_clears_previous_model": true,
+  "scope": "Node.js execution of module and actual upload handler with UI mocks; full browser rendering and microphone capture not tested."
+}

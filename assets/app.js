@@ -2,7 +2,8 @@
    Plain JavaScript, no build step, GitHub Pages compatible.
    Data is kept in this browser only: localStorage (records) and IndexedDB (photos).
    Existing keys from earlier versions are read and preserved: hg2_palms, hg_hist,
-   hg_cases, hg_alerts, hg_assume, hg_model, hg_lang. */
+   hg_cases, hg_alerts, hg_assume, hg_lang.
+   (hg_model, the old Teachable Machine URL, is no longer used and is removed on load.) */
 (() => {
 "use strict";
 
@@ -105,7 +106,7 @@ function applyLang(){
   document.querySelectorAll("#filters .chip").forEach(c => c.textContent = t(fk[c.dataset.f]));
   $("hFilter").innerHTML = [["all", "fAll"], ["sus", "sSus"], ["none", "sNone"], ["inc", "sInc"], ["real", "hReal"], ["demo", "demoTag"]].map(([v, k]) => `<option value="${v}">${esc(t(k))}</option>`).join("");
   $("hFilter").value = hFilter;
-  setThemeBtn(); setModelUI(); renderAll(); askRenderChrome();
+  setThemeBtn(); applyGates(); renderAll(); askRenderChrome();
   if (lastResult) renderResult(lastResult);
 }
 $("langBtn").onclick = () => { L = L === "ar" ? "en" : "ar"; store.set("hg_lang", L); applyLang(); };
@@ -184,7 +185,21 @@ new ResizeObserver(() => drawWave()).observe($("wave"));
 /* ---------------- scan workflow ---------------- */
 let busy = false, lastResult = null, actx = null, pendingPhoto = null, pendingPhotoURL = null;
 const ctx = () => { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); return actx; };
-function setBusy(b){ busy = b; document.querySelectorAll("#recBtn,[data-s],#file,#mLoad").forEach(el => el.disabled = b); document.querySelector('label[for=file]').style.pointerEvents = b ? "none" : ""; document.querySelector('label[for=file]').style.opacity = b ? .5 : ""; }
+function setBusy(b){ busy = b; document.querySelectorAll("[data-s],#file").forEach(el => el.disabled = b); applyGates(); }
+/* Real-scan restrictions (dataset-demonstration version):
+   - the only analysis for real scans is the experimental TreeVibes model;
+   - uploads: model must be loaded; only uncompressed WAV recorded at 8,000 Hz (checked before resampling);
+   - no microphone recording and no alternative model (the Teachable Machine option was removed);
+   - if the model fails to load, real scanning is blocked (no fallback). */
+const MODEL_SR = 8000;
+const fileProto = () => location.protocol === "file:";
+function gateMsg(){ return mlStatus === "loaded" ? "" : mlStatus === "loading" ? t("gLoading") : t("gFailed") + (fileProto() ? " " + t("mlFileProto") : ""); }
+function applyGates(){
+  const lab = document.querySelector('label[for=file]'), f = $("file"); if (!lab || !f) return;
+  const upOff = busy || !!gateMsg();
+  f.disabled = upOff; lab.style.pointerEvents = upOff ? "none" : ""; lab.style.opacity = upOff ? .5 : ""; lab.setAttribute("aria-disabled", upOff ? "true" : "false");
+  const g = $("scanGate"); if (g) { const m = [gateMsg(), t("gWav")].filter(Boolean); g.innerHTML = m.map(v => `<span style="display:block">${esc(v)}</span>`).join(""); g.className = "note " + (gateMsg() ? "risk" : "info"); g.hidden = !m.length; }
+}
 function status(msg){ $("status").textContent = msg || ""; }
 
 function renderPalmSel(){
@@ -206,23 +221,30 @@ async function finishScan(palmId, out, srcType, method, extra = {}){
   save(); lastResult = norm(rec); renderResult(lastResult); renderAll(); renderPalmSel(); toast(t("saved"));
 }
 
+/* Trained-model results: pulse/level measurements are shown separately as descriptive only;
+   they are not inputs to, or the reason for, the model's decision. */
+function measHTML(meas){
+  return `<div class="meas" style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line,#ccc)"><p style="margin:0;font-weight:700;font-size:14px">${esc(t("measT"))}</p><p class="hint" style="margin:2px 0 6px">${esc(t("measNote"))}</p><dl class="kv" style="font-size:13px">${meas.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl></div>`;
+}
 async function renderResult(r){
-  const head = { sus: [t("rSus"), t("rSusL")], none: [t("rNone"), t("rNoneL")], inc: [t("rInc"), t("rIncL")] }[r.res];
+  const isML = r.method === "ml";
+  const head = { sus: [t("rSus"), t(isML ? "rSusML" : "rSusL")], none: [t("rNone"), t("rNoneL")], inc: [t("rInc"), t("rIncL")] }[r.res];
   const f = r.feats;
   const kv = [[t("kPalm"), "#" + r.palm], [t("kSrc"), srcLabel(r.src)], [t("kWhen"), fmtT(r.t)], [t("kMethod"), methodLabel(r.method)]];
-  if (f) kv.push([t("kDur"), nf(f.dur, 2) + " " + t("secU")], [t("kPulses"), nf(f.pulses, 0)], [t("kRate"), nf(f.rate, 2) + " " + t("pps")], [t("kLong"), nf(f.longRuns, 0)], [t("kRms"), nf(f.rms, 4)], [t("kPeak"), nf(f.peak, 3)]);
+  const meas = f ? [[t("kDur"), nf(f.dur, 2) + " " + t("secU")], [t("kPulses"), nf(f.pulses, 0)], [t("kRate"), nf(f.rate, 2) + " " + t("pps")], [t("kLong"), nf(f.longRuns, 0)], [t("kRms"), nf(f.rms, 4)], [t("kPeak"), nf(f.peak, 3)]] : [];
+  if (!isML) kv.push(...meas);
   if (r.why && r.why.length) kv.push([t("kWhy"), r.why.map(w => T[L].incWhy[w] || w).join(" ")]);
   if (r.tmScores) kv.push([t("kTm"), Object.entries(r.tmScores).map(([k, v]) => `${k}: ${v}`).join(" · ")]);
-  if (r.method === "ml" && r.prob != null) kv.push([t("kProb"), nf(r.prob * 100, 0) + "% " + t("kProbW", { n: r.windows })], [t("kModelEval"), mlEvalText()]);
+  if (r.method === "ml" && r.prob != null) kv.push([t("kProb"), nf(r.prob, 2) + " " + t("kProbW", { n: r.windows })], [t("kScoreNote"), t("scoreNote")]);
   if (r.legacy && r.conf != null) kv.push([t("kLegacy"), r.conf]);
   let photo = "";
   if (r.photo) { const u = await photoURL(r.id); if (u) photo = `<img src="${u}" alt="${esc(t("kPhoto"))} #${r.palm}" style="max-width:100%;max-height:200px;border-radius:8px;margin-top:10px">`; }
   $("resultBox").innerHTML = `<div class="result ${r.res}"><div class="rh">${ICON[r.res]}<div><b>${esc(head[0])}</b><span>${esc(head[1])}</span></div></div>
-   <div class="rb"><dl class="kv">${kv.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>${photo}
+   <div class="rb"><dl class="kv">${kv.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>${isML && meas.length ? measHTML(meas) : ""}${photo}
    ${isDemo(r) ? `<p class="note" style="margin:12px 0 0">${esc(t("demoNotCounted"))}</p>` : ""}
    <p class="note risk" style="margin:12px 0 0">${esc(t("limShort"))}</p>
    <p class="hint" style="margin-top:8px">${esc(t("nextShort"))}</p>
-   <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;min-height:36px">${esc(t("howAn"))}</summary><p class="hint">${esc(t("methodL"))}</p><p class="hint">${esc(t("noAlertAuto"))}</p></details></div></div>`;
+   <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;min-height:36px">${esc(t("howAn"))}</summary><p class="hint">${esc(t(isML ? "mlHow" : "methodL"))}</p><p class="hint">${esc(t("noAlertAuto"))}</p></details></div></div>`;
 }
 
 /* demo samples */
@@ -237,59 +259,32 @@ document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => {
 $("file").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   if (busy) return toast(t("busy"));
+  if (gateMsg()) { status("⚠ " + gateMsg()); return; }
   if (f.type && !f.type.startsWith("audio/") && !f.type.startsWith("video/")) { status("⚠ " + t("errNotAudio")); return; }
   setBusy(true); const palmId = sel; status(t("analyzing"));
   try {
-    let buf; try { buf = await ctx().decodeAudioData(await f.arrayBuffer()); } catch (err) { status("⚠ " + t("errFile")); return; }
+    let buf; try {
+      const bytes = await f.arrayBuffer();
+      // Native WAV decoder only; check the ORIGINAL sample rate before any resampling.
+      let native = null;
+      try { native = window.HamiModel.decodeWav(bytes); } catch (err) { native = null; }
+      if (!native) { status("⚠ " + t("errWavOnly")); return; }
+      if (native.sampleRate !== MODEL_SR) { status("⚠ " + t("errRate", { r: nf(native.sampleRate, 0) })); return; }
+      buf = {
+        sampleRate: native.sampleRate,
+        duration: native.samples.length / native.sampleRate,
+        getChannelData: () => native.samples
+      };
+    } catch (err) { status("⚠ " + t("errFile")); return; }
     if (buf.duration < 1) { status("⚠ " + t("errShort")); return; }
     const x = buf.getChannelData(0); drawWave(x);
-    if (tm) { const o = await tmFromBuffer(buf); await finishScan(palmId, o, "file", "tm", { feats: analyse(x, buf.sampleRate).feats, tmScores: o.scores }); }
-    else if (mlReady()) { const o = await window.HamiModel.predict(x, buf.sampleRate); await finishScan(palmId, o, "file", "ml", { feats: analyse(x, buf.sampleRate).feats, prob: o.prob, windows: o.windows, modelId: mlId() }); }
-    else await finishScan(palmId, analyse(x, buf.sampleRate), "file", "sig");
+    if (mlReady() && buf.sampleRate === MODEL_SR) { const o = await window.HamiModel.predict(x, buf.sampleRate); await finishScan(palmId, o, "file", "ml", { feats: analyse(x, buf.sampleRate).feats, prob: o.prob, windows: o.windows, modelId: mlId() }); }
+    else { status("⚠ " + (gateMsg() || t("errWavOnly"))); return; }
     status("");
   } finally { setBusy(false); }
 };
 
-/* microphone recording: 10 s, timer, early stop, permission handling */
-let recStop = null;
-function micError(e){
-  if (!window.isSecureContext) return t("errInsecure");
-  const n = e && e.name;
-  if (n === "NotAllowedError" || n === "SecurityError" || n === "PermissionDeniedError") return t("errPerm");
-  if (n === "NotFoundError" || n === "DevicesNotFoundError" || n === "OverconstrainedError") return t("errNoMic");
-  return t("errMic", { m: (e && (e.message || e.name)) || "?" });
-}
-$("recBtn").onclick = async () => {
-  if (busy) return toast(t("busy"));
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { status("⚠ " + (window.isSecureContext ? t("errNoMic") : t("errInsecure"))); return; }
-  setBusy(true); const palmId = sel; let st;
-  try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
-  catch (e) { status("⚠ " + micError(e)); setBusy(false); return; }
-  const chunks = []; let rec;
-  try { rec = new MediaRecorder(st); } catch (e) { st.getTracks().forEach(k => k.stop()); status("⚠ " + micError(e)); setBusy(false); return; }
-  rec.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
-  const tmRun = tm ? tmListen() : null;
-  const t0 = performance.now(); $("recState").hidden = false; $("stopBtn").hidden = false; status(t("recording"));
-  const iv = setInterval(() => { $("recTimer").textContent = Math.min(10, (performance.now() - t0) / 1000).toFixed(1); }, 100);
-  const auto = setTimeout(() => recStop && recStop(), 10000);
-  recStop = () => { recStop = null; clearTimeout(auto); clearInterval(iv); if (rec.state !== "inactive") rec.stop(); };
-  rec.onstop = async () => {
-    st.getTracks().forEach(k => k.stop()); $("recState").hidden = true; $("stopBtn").hidden = true; status(t("analyzing"));
-    try {
-      const tmOut = tmRun ? await tmRun.stop() : null;
-      let buf = null; try { buf = await ctx().decodeAudioData(await new Blob(chunks, { type: rec.mimeType }).arrayBuffer()); } catch (e) {}
-      const sig = buf ? analyse(buf.getChannelData(0), buf.sampleRate) : null;
-      if (buf) drawWave(buf.getChannelData(0));
-      if (tmOut) await finishScan(palmId, tmOut, "mic", "tm", { feats: sig ? sig.feats : null, tmScores: tmOut.scores });
-      else if (sig && mlReady()) { const o = await window.HamiModel.predict(buf.getChannelData(0), buf.sampleRate); await finishScan(palmId, o, "mic", "ml", { feats: sig.feats, prob: o.prob, windows: o.windows, modelId: mlId() }); }
-      else if (sig) await finishScan(palmId, sig, "mic", "sig");
-      else status("⚠ " + t("errFile"));
-      if (sig || tmOut) status("");
-    } finally { setBusy(false); }
-  };
-  rec.start(250);
-};
-$("stopBtn").onclick = () => recStop && recStop();
+/* Microphone recording was removed in this dataset-demonstration version (original 8 kHz WAV uploads only). */
 
 /* ---------------- photo (optional evidence) ---------------- */
 function clearPhoto(){
@@ -308,58 +303,47 @@ $("palmPhoto").onchange = () => {
 };
 $("photoClear").onclick = clearPhoto;
 
-/* ---------------- optional Teachable Machine model ---------------- */
-let tm = null, tmLabels = [];
-const INF_RE = /infest|larva|weevil|مصاب|يرق/i;
-function loadScript(src){ return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.head.appendChild(s); }); }
-function setModelUI(){
-  if (tm) { $("mStatus").textContent = t("mOk", { l: tmLabels.join(", ") }) + (tmLabels.some(l => INF_RE.test(l)) ? "" : " " + t("mNoInf")); $("mUnload").hidden = false; }
-  else { $("mStatus").textContent = t("mNone") + (store.get("hg_model", "") ? " " + t("mSaved") : ""); $("mUnload").hidden = true; }
-  renderHome();
-}
-$("mUrl").value = store.get("hg_model", "");
-$("mLoad").onclick = async () => {
-  let url = $("mUrl").value.trim(); if (!url) return; if (!url.endsWith("/")) url += "/";
-  $("mStatus").textContent = t("mLoading"); $("mLoad").disabled = true;
-  try {
-    if (!window.speechCommands) { await loadScript("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"); await loadScript("https://cdn.jsdelivr.net/npm/@tensorflow-models/speech-commands@0.4.0/dist/speech-commands.min.js"); }
-    const r = speechCommands.create("BROWSER_FFT", undefined, url + "model.json", url + "metadata.json"); await r.ensureModelLoaded();
-    tm = r; tmLabels = r.wordLabels(); store.set("hg_model", url);
-  } catch (e) { tm = null; tmLabels = []; setModelUI(); $("mStatus").textContent = t("mErr"); $("mLoad").disabled = false; return; }
-  $("mLoad").disabled = false; setModelUI();
-};
-$("mUnload").onclick = () => { tm = null; tmLabels = []; setModelUI(); };
-function tmDecide(sums, n){
-  if (!n) return { res: "inc", why: ["tmLow"], scores: {} };
-  const avg = sums.map(v => v / n), ii = tmLabels.findIndex(l => INF_RE.test(l)), best = avg.indexOf(Math.max(...avg));
-  const scores = Object.fromEntries(tmLabels.map((l, i) => [l, +avg[i].toFixed(2)]));
-  if (ii < 0) return { res: "inc", why: ["tmNoInf"], scores };
-  if (avg[best] < 0.6) return { res: "inc", why: ["tmLow"], scores };
-  return { res: best === ii ? "sus" : "none", why: [], scores };
-}
-function tmListen(){
-  const sums = new Array(tmLabels.length).fill(0); let n = 0;
-  const started = tm.listen(r => { r.scores.forEach((v, i) => sums[i] += v); n++; }, { probabilityThreshold: 0, overlapFactor: 0.5, invokeCallbackOnNoiseAndUnknown: true }).catch(() => null);
-  return { async stop(){ await started; try { await tm.stopListening(); } catch (e) {} return tmDecide(sums, n); } };
-}
-/* Uploaded file through the same model: the file is played into a MediaStream that the
-   model's feature extractor reads exactly like a microphone (real-time, up to 10 s). */
-async function tmFromBuffer(buf){
-  const a = ctx(); await a.resume(); const dest = a.createMediaStreamDestination(); const src = a.createBufferSource(); src.buffer = buf; src.connect(dest);
-  const md = navigator.mediaDevices; const orig = md && md.getUserMedia ? md.getUserMedia.bind(md) : null;
-  if (!md) return { res: "inc", why: ["tmLow"], scores: {} };
-  md.getUserMedia = async () => dest.stream;
-  try { const run = tmListen(); src.start(); await new Promise(ok => setTimeout(ok, Math.min(10, buf.duration) * 1000)); return await run.stop(); }
-  finally { try { src.stop(); } catch (e) {} if (orig) md.getUserMedia = orig; }
-}
+/* The optional Teachable Machine model was removed in this dataset-demonstration version:
+   no external model loading, no microphone path and no alternative upload path. Legacy scan
+   records made with it are still displayed (method "tm") but no new ones can be created. */
+try { localStorage.removeItem("hg_model"); } catch (e) {}
 
 /* ---------------- trained model (model/hami_model.json) ---------------- */
 const mlReady = () => !!(window.HamiModel && window.HamiModel.model);
 const mlId = () => { const m = window.HamiModel && window.HamiModel.model; return m ? (m.evaluation.created || "") + " " + (m.evaluation.dataset_name || "") : null; };
+let mlStatus = window.HamiModel ? "loading" : "failed"; // loading | loaded | failed
+const pct = v => v == null || !isFinite(v) ? "—" : nf(v * 100, 1) + "%";
 function mlEvalText(){
   const m = window.HamiModel && window.HamiModel.model; if (!m) return "";
-  const e = m.evaluation, w = e.test_recording_metrics || e.test_window_metrics || {};
-  return t("mlEval", { d: e.dataset_name || "?", g: (e.groups_test["0"] ?? e.groups_test[0]) + (e.groups_test["1"] ?? e.groups_test[1]), n: w.n ?? "?", ba: w.balanced_accuracy != null ? nf(w.balanced_accuracy * 100, 0) + "%" : "—", auc: w.roc_auc != null ? nf(w.roc_auc, 2) : "—" });
+  const d = m.evaluation.development_holdout || {};
+  return t("mlEvalShort", { ba: pct(d.balanced_accuracy), n: nf(d.n, 0) });
+}
+/* "Model training" section — every number is read from the loaded model file (model/hami_model.json). */
+function trainHTML(){
+  if (mlStatus === "loading") return `<h3>${esc(t("trT"))}</h3><p class="hint">${esc(t("mlLoading"))}</p>`;
+  if (mlStatus !== "loaded") return `<h3>${esc(t("trT"))}</h3><p class="note risk" style="margin:0">${esc(t("mlFailed"))}</p>`;
+  const e = window.HamiModel.model.evaluation, d = e.development_holdout || {}, x = e.test_recording_metrics || {}, w = (x.website_results || {})["1"] || {};
+  const th = window.HamiModel.model.thresholds || {};
+  const li = a => `<ul class="list">${a.map(v => `<li>${esc(v)}</li>`).join("")}</ul>`;
+  return `<h3>${esc(t("trT"))} <span class="badge b-sim">${esc(t("expB"))}</span></h3>
+  <p style="margin:0 0 6px;font-weight:600">${esc(t("trDone"))}</p>
+  <div class="kpis tr2">
+   <div class="kpi"><b>${nf(e.training_recordings, 0)}</b><span>${esc(t("trRec"))}</span></div>
+   <div class="kpi"><b>${nf(e.training_windows, 0)}</b><span>${esc(t("trWin"))}</span></div>
+   <div class="kpi"><b>${nf(d.n, 0)}</b><span>${esc(t("trDev"))}</span></div>
+   <div class="kpi"><b>${pct(d.balanced_accuracy)}</b><span>${esc(t("trBA"))}</span></div>
+  </div>
+  <p class="note info" style="margin:0 0 10px">${esc(t("trBANote"))}</p>
+  <h3 style="font-size:15px">${esc(t("trThT"))}</h3>${li([t("trTh1", { v: th.flag }), t("trTh2", { v: th.clear }), t("trTh3")])}
+  <h3 style="font-size:15px;margin-top:10px">${esc(t("trExtT"))}</h3>
+  <div class="kpis tr4">
+   <div class="kpi"><b>${nf(w.n, 0)}</b><span>${esc(t("trExtN"))}</span></div>
+   <div class="kpi sus"><b>${nf(w.flagged, 0)}</b><span>${esc(t("trExtF"))}</span></div>
+   <div class="kpi inc"><b>${nf(w.inconclusive, 0)}</b><span>${esc(t("trExtI"))}</span></div>
+   <div class="kpi none"><b>${nf(w.no_indicators, 0)}</b><span>${esc(t("trExtNo"))}</span></div>
+  </div>
+  <p class="note" style="margin:0 0 10px">${esc(t("trExtNote"))}</p>
+  <details><summary style="cursor:pointer;font-weight:700;min-height:40px">${esc(t("trLimT"))}</summary>${li(t("trLim"))}</details>`;
 }
 
 /* ---------------- dashboard ---------------- */
@@ -376,8 +360,12 @@ function renderHome(){
   const recent = hist.slice(0, 5).map(norm);
   $("dRecent").innerHTML = recent.length ? recent.map(h => `<li><span>${esc(t("palm"))} #${h.palm}${isDemo(h) ? ` <span class="badge b-sim">${esc(t("demoTag"))}</span>` : ""} · <span class="hint" style="margin:0">${esc(fmtT(h.t))}</span></span><span class="badge ${badgeCls(h.res === "none" ? "ok" : h.res)}">${esc(stLabel(h.res === "none" ? "ok" : h.res))}</span></li>`).join("") : `<li class="empty">${esc(t("histNone"))}</li>`;
   const ml = mlReady();
-  const modeHTML = `<p style="margin:0;font-weight:700">${esc(t(ml ? "mlT" : "protoT"))} <span class="badge ${ml ? "b-ok" : "b-sim"}">${esc(t(ml ? "mlBadge" : "simAI"))}</span></p><p class="hint" style="margin:2px 0 0">${esc(ml ? mlEvalText() : t("protoL"))}</p><details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600;min-height:36px">${esc(t("howAn"))}</summary><p class="hint">${esc(t("methodL"))}</p><dl class="kv" style="font-size:13px">${[[t("modeMethod"), tm ? t("modeTm") : ml ? t("mMl") : t("modeSig")], [t("modeModel"), tm ? t("modeModelOn", { l: tmLabels.join(", ") }) : ml ? t("mlLoaded") : t("mlAbsent")], [t("modeValid"), t("modeValidV")]].map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl></details>`;
+  const head = ml ? `<p style="margin:0;font-weight:700">${esc(t("mlLoadedT"))}</p><p class="hint" style="margin:2px 0 0">${esc(mlEvalText())}</p>`
+    : mlStatus === "loading" ? `<p style="margin:0;font-weight:700">${esc(t("mlT"))}</p><p class="hint" style="margin:2px 0 0">${esc(t("mlLoading"))}</p>`
+    : `<p style="margin:0;font-weight:700">${esc(t("mlFailT"))}</p><p class="note risk" style="margin:6px 0 0">${esc(t("mlFailed") + (fileProto() ? " " + t("mlFileProto") : ""))}</p>`;
+  const modeHTML = head + `<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600;min-height:36px">${esc(t("howAn"))}</summary><p class="hint">${esc(t(ml ? "mlHow" : "methodL"))}</p><dl class="kv" style="font-size:13px">${[[t("modeMethod"), ml ? t("mMl") : t("modeBlocked")], [t("modeModel"), ml ? t("mlLoaded") : t("mlAbsent")], [t("modeValid"), t("modeValidV")]].map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl></details>`;
   $("dMode").innerHTML = modeHTML; if ($("sMode")) $("sMode").innerHTML = modeHTML;
+  const tr = trainHTML(); if ($("dTrain")) $("dTrain").innerHTML = tr; if ($("sTrain")) $("sTrain").innerHTML = tr;
   const g = groupedAlerts().slice(0, 3);
   $("dAlerts").innerHTML = g.length ? g.map(a => `<li><span>${esc(fn(farms[a.to]))}</span><span class="hint" style="margin:0">${esc(fmtT(a.last))}</span></li>`).join("") : `<li class="empty">${esc(t("noAlerts"))}</li>`;
   const im = calcImpact();
@@ -421,14 +409,16 @@ function dialog(title, bodyHTML, buttons){
 async function showDetails(id){
   const h = hist.find(x => x.id === id); if (!h) return; const r = norm(h);
   const f = r.feats; const kv = [[t("kPalm"), "#" + r.palm], [t("hRes"), resLabel(r.res)], [t("kWhen"), fmtT(r.t)], [t("kSrc"), srcLabel(r.src)], [t("kMethod"), methodLabel(r.method)]];
-  if (f) kv.push([t("kDur"), nf(f.dur, 2) + " " + t("secU")], [t("kPulses"), nf(f.pulses, 0)], [t("kRate"), nf(f.rate, 2) + " " + t("pps")], [t("kLong"), nf(f.longRuns, 0)], [t("kRms"), nf(f.rms, 4)]);
-  else kv.push([t("kFeat"), t("notRec")]);
+  const isML = r.method === "ml";
+  const meas = f ? [[t("kDur"), nf(f.dur, 2) + " " + t("secU")], [t("kPulses"), nf(f.pulses, 0)], [t("kRate"), nf(f.rate, 2) + " " + t("pps")], [t("kLong"), nf(f.longRuns, 0)], [t("kRms"), nf(f.rms, 4)]] : [];
+  if (isML && r.res === "sus") kv.push([t("kWhy"), t("rSusML")]);
+  if (!f) kv.push([t("kFeat"), t("notRec")]); else if (!isML) kv.push(...meas);
   if (r.why && r.why.length) kv.push([t("kWhy"), r.why.map(w => T[L].incWhy[w] || w).join(" ")]);
   if (r.tmScores) kv.push([t("kTm"), Object.entries(r.tmScores).map(([k, v]) => `${k}: ${v}`).join(" · ")]);
-  if (r.method === "ml" && r.prob != null) kv.push([t("kProb"), nf(r.prob * 100, 0) + "% " + t("kProbW", { n: r.windows })]);
+  if (r.method === "ml" && r.prob != null) kv.push([t("kProb"), nf(r.prob, 2) + " " + t("kProbW", { n: r.windows })]);
   if (r.legacy && r.conf != null) kv.push([t("kLegacy"), r.conf]);
   let img = ""; if (r.photo) { const u = await photoURL(r.id); if (u) img = `<img src="${u}" alt="${esc(t("kPhoto"))}" style="max-width:100%;max-height:260px;border-radius:8px;margin-top:10px">`; }
-  dialog(t("scanDet"), `<dl class="kv">${kv.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>${img}`, [[t("close"), "sec"]]);
+  dialog(t("scanDet"), `<dl class="kv">${kv.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>${isML && meas.length ? measHTML(meas) : ""}${img}`, [[t("close"), "sec"]]);
 }
 
 /* ---------------- regional alert simulation ---------------- */
@@ -688,7 +678,7 @@ function appSummary(){
   const scanned = palms.filter(p => S(p) !== "u").map(p => `#${p.id}: ${stLabel(S(p))}`);
   const o = calcScenario(farm);
   return [
-    `Analysis: fixed-rule prototype sound analysis, accuracy not validated; trained model loaded: ${tm ? "yes (team test, not validated)" : "no"}.`,
+    `Analysis: fixed-rule prototype sound analysis, accuracy not validated; experimental TreeVibes model loaded: ${mlReady() ? "yes (experimental, not field-validated)" : "no"}.`,
     `Virtual demonstration farm: 48 palms. Unique palms scanned with real recordings: ${N - c.u}; flagged: ${c.sus}; no pattern detected: ${c.ok}; unclear: ${c.inc}; not scanned: ${c.u}. Real scans: ${real.length}. Demo scans (excluded): ${hist.length - real.length}.`,
     `Scanned palms: ${scanned.join(", ") || "none"}.`,
     `Recent real scans: ${real.slice(0, 5).map(r => `#${r.palm} ${new Date(r.t || 0).toISOString().slice(0, 10)} ${r.res}${r.feats ? " rate " + r.feats.rate + "/s" : ""}`).join("; ") || "none"}.`,
@@ -748,6 +738,8 @@ function renderAll(){ renderHome(); renderFarm(); renderRegion(); renderHist(); 
 window.addEventListener("storage", e => { if (["hg2_palms", "hg_hist"].includes(e.key)) { palms = store.get("hg2_palms", palms); hist = store.get("hg_hist", hist); renderAll(); } });
 document.addEventListener("click", e => { if (e.target.closest("#scanSel")) { renderPalmSel(); } });
 applyLang(); route(); drawWave();
-if (window.HamiModel) window.HamiModel.load().then(() => { renderHome(); });
+if (window.HamiModel) window.HamiModel.load().then(() => { mlStatus = window.HamiModel.state === "loaded" && window.HamiModel.model ? "loaded" : "failed"; renderHome(); applyGates(); }).catch(() => { mlStatus = "failed"; renderHome(); applyGates(); });
+else renderHome();
 window.HG_TEST = { analyse, synth, calcScenario, counts, norm };
 })();
+
