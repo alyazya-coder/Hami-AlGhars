@@ -97,7 +97,7 @@ Result rules (thresholds **set by hand on synthetic samples**, not calibrated on
 
 ### 7b. Experimental trained model (TreeVibes audio)
 
-When `model/hami_model.json` loads successfully, uploads and recordings are scored by an **experimental logistic-regression model** instead of the rule-based analysis above. The page shows **“Trained model loaded · experimental”** only after a successful load; if loading fails it shows an error and scanning is blocked.
+When `model/hami_model.json` loads successfully, uploaded original 8,000 Hz WAV files are scored by an **experimental logistic-regression model**; microphone recordings always use the rule-based prototype analysis above. The page shows **“Trained model loaded · experimental”** only after a successful load; if loading fails it shows an error and **WAV analysis is blocked**, while prototype microphone analysis stays available.
 
 - Training completed using real labeled TreeVibes audio: **1,943** training recordings, **38,770** one-second training windows.
 - **505** separate development evaluation recordings: **71.8% balanced accuracy** at a 0.5 cutoff. Balanced accuracy is an evaluation metric over a set of recordings, **not** confidence that a particular tree is infested.
