@@ -397,3 +397,35 @@ measNote:"For information only: these measurements (pulses and sound level) come
 /* v5.4: Teachable Machine option removed from this dataset-demonstration version */
 Object.assign(window.HG_T.ar,{modeBlocked:"لا يوجد — الفحص متوقف حتى يُحمَّل النموذج المدرّب",mTm:"نموذج Teachable Machine (سجل قديم؛ الخيار أُزيل)"});
 Object.assign(window.HG_T.en,{modeBlocked:"None — scanning is blocked until the trained model loads",mTm:"Teachable Machine model (older record; option removed)"});
+
+/* v6.1: microphone restored — analysed by the PROTOTYPE sound analysis only, not the trained model */
+Object.assign(window.HG_T.ar,{
+rec:"تسجيل بالميكروفون (10 ثوانٍ) · تحليل أولي",up:"رفع ملف WAV (8,000 هرتز) · النموذج المدرّب",
+recording:"جاري التسجيل… أبقِ الجوال ملاصقاً للجذع في مكان هادئ",
+gMicNote:"الميكروفون: يُحلَّل التسجيل بالتحليل الصوتي الأولي (عدّ النبضات بقواعد ثابتة) — تجريبي، وليس نموذج الذكاء الاصطناعي المدرّب.",
+gWav:"رفع الملفات: تُقبل فقط ملفات WAV أصلية بتردد 8,000 هرتز، ويقيّمها نموذج TreeVibes المدرّب.",
+kMicNote:"طريقة التحليل",micProtoV:"تحليل صوتي أولي (قواعد ثابتة) — تجريبي وغير متحقق منه، وليس نموذج الذكاء الاصطناعي المدرّب.",
+scanL:"سجّل بالميكروفون (تحليل أولي تجريبي، ليس النموذج المدرّب) أو ارفع ملف WAV أصلياً بتردد 8,000 هرتز ليقيّمه نموذج TreeVibes المدرّب. النتائج تجريبية وليست تشخيصاً.",
+st2:"سجّل بالميكروفون، أو ارفع ملف WAV أصلياً بتردد 8,000 هرتز، أو اختر عيّنة عرض",
+howT:"طرق الفحص في هذا الإصدار",
+how:["الميكروفون: سجّل حتى 10 ثوانٍ والجوال ملاصق للجذع في مكان هادئ. يُحلَّل التسجيل بالتحليل الصوتي الأولي (قواعد ثابتة) — تجريبي وليس نموذج الذكاء الاصطناعي المدرّب.","رفع ملف WAV: تُقبل فقط ملفات WAV غير مضغوطة مسجّلة أصلاً بتردد 8,000 هرتز، ويقيّمها نموذج TreeVibes المدرّب (تجريبي). الترددات والصيغ الأخرى تُرفض.","لا يُطبَّق النموذج المدرّب على تسجيلات الميكروفون لأنه غير موثوق مع صوت الجوال.","يلزم ثانية واحدة على الأقل من الصوت.","لا يُرسل الصوت إلى أي خادم؛ التحليل يتم داخل المتصفح."],
+waveEmpty:"لا يوجد صوت بعد. سجّل بالميكروفون، أو ارفع ملف WAV بتردد 8,000 هرتز، أو اختر عيّنة عرض.",
+resEmpty:"ستظهر النتيجة هنا بعد التسجيل أو رفع ملف WAV بتردد 8,000 هرتز أو اختيار عيّنة عرض.",
+rIncL:"النتيجة غير حاسمة. أعد المحاولة في مكان أهدأ، واستشر مختصاً قبل أي قرار.",
+off_scan:"لفحص نخلة: افتح «فحص النخلة» ← اختر رقم النخلة ← سجّل بالميكروفون (تحليل أولي تجريبي، ليس النموذج المدرّب) أو ارفع ملف WAV أصلياً بتردد 8,000 هرتز ليقيّمه نموذج TreeVibes المدرّب. النتيجة تجريبية وليست تشخيصاً."
+});
+Object.assign(window.HG_T.en,{
+rec:"Record with microphone (10 s) · prototype analysis",up:"Upload WAV file (8,000 Hz) · trained model",
+recording:"Recording… keep the phone against the trunk, somewhere quiet",
+gMicNote:"Microphone: recordings are analysed by the prototype sound analysis (fixed-rule pulse counting) — experimental, not the trained AI model.",
+gWav:"File upload: only original 8,000 Hz WAV files are accepted, and they are scored by the trained TreeVibes model.",
+kMicNote:"Analysis used",micProtoV:"Prototype sound analysis (fixed rules) — experimental, not validated, and not the trained AI model.",
+scanL:"Record with the microphone (experimental prototype analysis, not the trained model) or upload an original WAV recorded at 8,000 Hz to be scored by the trained TreeVibes model. Results are experimental, not a diagnosis.",
+st2:"Record with the microphone, upload an original 8,000 Hz WAV file, or choose a demo sample",
+howT:"How to scan in this version",
+how:["Microphone: record up to 10 s with the phone against the trunk, somewhere quiet. The recording is analysed by the prototype sound analysis (fixed rules) — experimental, not the trained AI model.","WAV upload: only uncompressed WAV files originally recorded at 8,000 Hz are accepted; they are scored by the trained TreeVibes model (experimental). Other rates and formats are rejected.","The trained model is not applied to microphone recordings because it is unreliable on phone audio.","At least one second of audio is needed.","Audio is never sent to a server; analysis runs in your browser."],
+waveEmpty:"No audio yet. Record with the microphone, upload an 8,000 Hz WAV file, or choose a demo sample.",
+resEmpty:"The result will appear here after you record, upload an 8,000 Hz WAV file, or choose a demo sample.",
+rIncL:"The result is inconclusive. Try again somewhere quieter, and consult a specialist before any decision.",
+off_scan:"To scan a palm: open Palm scan → choose the palm number → record with the microphone (experimental prototype analysis, not the trained model) or upload an original WAV recorded at 8,000 Hz to be scored by the trained TreeVibes model. The result is experimental, not a diagnosis."
+});

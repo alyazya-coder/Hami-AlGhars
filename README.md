@@ -52,7 +52,7 @@ Mobile: ![Mobile scan](docs/screenshots/mobile-scan-ar.png)
 | Page | What works | Status |
 |---|---|---|
 | **Dashboard** | Totals, unique palms scanned / not scanned, suspected / no indicators, progress bar, recent scans, simulated alerts, impact summary, current analysis mode, Start Palm Scan button. All values computed from saved data. | Working |
-| **Palm scan** | Palm selection; upload of original 8,000 Hz WAV recordings (microphone recording is not available in this testing version); waveform; three **synthetic** demo samples; optional photo with preview / replace / remove; result card; permission and file errors handled; duplicate scans prevented. | Working (analysis is experimental) |
+| **Palm scan** | Palm selection; microphone recording (10 s) analysed by the **prototype sound analysis only** (experimental, not the trained model) and upload of original 8,000 Hz WAV recordings scored by the trained model; waveform; three **synthetic** demo samples; optional photo with preview / replace / remove; result card; permission and file errors handled; duplicate scans prevented. | Working (analysis is experimental) |
 | **Advanced settings** | Removed in this dataset-demonstration version (the optional Teachable Machine model loader, its microphone path and its alternative upload path no longer exist). Older scan records made with it are still shown in history. |
 | **Farm** | Virtual 48-palm demonstration farm with visible IDs, status colours + icons, legend, filters, details panel (latest result, last scan, previous scans, photos), scan/rescan button. | Working |
 | **Regional alerts** | Schematic map, legend, simulated suspected cases, grouped simulated alerts with timestamps, simulation-only reset, future workflow. | **Simulation** |
@@ -108,8 +108,8 @@ When `model/hami_model.json` loads successfully, uploads and recordings are scor
 - Uncompressed WAV uploads are read by a native decoder at their original sample rate, then resampled with the model's own deterministic resampler (`hami-polyphase-hamming-v1`).
 - **Scan restrictions while the trained model is active:**
   - Only uncompressed WAV files whose **original sample rate is 8,000 Hz** are accepted. The rate is checked on the decoded file *before* any resampling. Other rates, compressed formats (MP3/OGG/M4A…) and non-WAV files are rejected with a message, and nothing is converted automatically.
-  - **Microphone recording is removed from the scan page** (the record button is hidden and recording instructions were replaced), because the model was trained only on 8 kHz recordings and phone microphones are untested.
-  - If the model **fails to load**, scanning is **blocked** (upload and microphone disabled, error shown). The old rule-based analysis is **not** used as a fallback for real scans. While the model is still loading, scanning is unavailable.
+  - **Microphone (experimental, prototype analysis):** recordings (up to 10 s) are analysed only by the rule-based prototype sound analysis and labelled "prototype sound analysis — not the trained AI model". The trained model is **not** applied to microphone audio: in checks, a real clean 8 kHz recording converted to phone rate and back scored 0.45–0.99 instead of 0.08, so the model is unreliable on phone audio without retraining. Uploaded files must be original 8,000 Hz WAV and are scored by the trained model.
+  - If the model **fails to load**, WAV uploads are **blocked** (error shown); uploads never fall back to the rule-based analysis. Microphone recording (prototype analysis) is independent of the trained model and stays available. While the model is still loading, scanning is unavailable.
   - The synthetic demo samples (labelled demo, excluded from farm statistics) are unchanged. The optional Teachable Machine option was **removed** (no model loading, no microphone path, no alternative upload path), so no path bypasses these restrictions.
 - Full training details, data handling and reproduction steps: [`ml/README.md`](ml/README.md); metrics in `results/metrics.json`.
 
@@ -170,8 +170,8 @@ User testing: Our working MVP was tested by two users with agricultural backgrou
 ## 12. Setup and usage
 
 - **Online:** open the live MVP link.
-- **Locally:** download the repository and run `python3 -m http.server 8000` in its folder, then open `http://localhost:8000`. Do not open `index.html` directly as a file: browsers block loading the model from `file://`, and the page will show an error and block scanning.
-- **Use:** Palm scan → select a palm → upload an original WAV file recorded at 8,000 Hz (for example a TreeVibes dataset recording), or try a synthetic demo sample → optionally attach a photo → read the experimental result. Review palms on the Farm page and all scans on the History page.
+- **Locally:** download the repository and run `python3 -m http.server 8000` in its folder, then open `http://localhost:8000`. Microphone recording needs `https` or `localhost`. Do not open `index.html` directly as a file: browsers block loading the model from `file://`, and the page will show an error and block scanning.
+- **Use:** Palm scan → select a palm → record with the microphone (prototype analysis, phone against the trunk somewhere quiet) or upload an original WAV file recorded at 8,000 Hz (for example a TreeVibes dataset recording), or try a synthetic demo sample → optionally attach a photo → read the experimental result. Review palms on the Farm page and all scans on the History page.
 - **Data:** stays in your browser. Clearing browser data removes it.
 
 ## 13. AI tools used
