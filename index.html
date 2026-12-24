@@ -63,6 +63,7 @@
   </div>
   <div class="stack16">
    <div class="card"><div id="dMode"></div></div>
+   <div class="card" id="dTrain" aria-live="polite"></div>
    <div class="card"><h3><span data-i="alertsT"></span><span class="badge b-sim" data-i="simB"></span></h3><ul class="clean mini" id="dAlerts"></ul><a href="#region" data-i="seeRegion"></a></div>
    <div class="card"><h3 data-i="impSumT"></h3><p id="dImpact" style="margin:0"></p><a href="#impact" data-i="seeCalc"></a></div>
   </div>
@@ -84,12 +85,10 @@
     <h3 data-n="2"><span data-i="st2"></span></h3>
     <details class="note info" style="padding:8px 14px"><summary style="cursor:pointer;font-weight:700" data-i="howT"></summary><ul class="list" id="howList"></ul></details>
     <div class="row" style="margin-top:12px">
-     <button class="pri" id="recBtn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span data-i="rec"></span></button>
-     <button class="sec" id="stopBtn" type="button" hidden data-i="stopRec"></button>
-     <label class="btn sec" for="file"><span data-i="up"></span></label>
-     <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm" class="sr">
+     <label class="btn pri" for="file"><span data-i="up"></span></label>
+     <input type="file" id="file" accept=".wav,audio/wav,audio/x-wav,audio/wave" class="sr">
     </div>
-    <div class="recstate" id="recState" hidden aria-live="polite"><span class="dot"></span><span id="recTimer">0.0</span><span data-i="sec"></span> / 10</div>
+    <p class="note info" id="scanGate" role="status" style="margin:10px 0 0" hidden></p>
     <div class="wavebox"><canvas id="wave" aria-hidden="true"></canvas><div class="ph" id="wavePh" data-i="waveEmpty"></div></div>
     <p class="hint" id="status" role="status" aria-live="polite"></p>
     <h3 style="margin-top:14px;font-size:15px"><span data-i="samples"></span> <span class="badge b-sim" data-i="synB"></span></h3>
@@ -113,14 +112,6 @@
     </div>
     <p class="hint" data-i="photoNote"></p>
    </div>
-   <details class="adv">
-    <summary data-i="advT"></summary>
-    <p class="hint" data-i="advL"></p>
-    <label class="f" for="mUrl" data-i="mUrlL"></label>
-    <div class="row" style="flex-wrap:nowrap"><input type="url" id="mUrl" dir="ltr" placeholder="https://teachablemachine.withgoogle.com/models/XXXX/"><button class="pri" id="mLoad" type="button" data-i="mLoad"></button></div>
-    <p class="hint" id="mStatus" role="status"></p>
-    <button class="sec" id="mUnload" type="button" hidden data-i="mUnload" style="margin-bottom:14px"></button>
-   </details>
   </div>
   <div class="stack16">
    <div class="card step" aria-live="polite">
@@ -128,6 +119,7 @@
     <div id="resultBox"><p class="empty" data-i="resEmpty"></p></div>
    </div>
    <div class="card"><div id="sMode"></div></div>
+   <div class="card" id="sTrain"></div>
   </div>
  </div>
 </section>

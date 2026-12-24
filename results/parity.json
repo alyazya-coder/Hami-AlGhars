@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "sample_rate": 8000,
+      "resampled_max_abs_error": 8.326672684688674e-17,
+      "feature_max_abs_error": 1.616484723854228e-13
+    },
+    {
+      "sample_rate": 16000,
+      "resampled_max_abs_error": 0.0,
+      "feature_max_abs_error": 5.329070518200751e-15
+    },
+    {
+      "sample_rate": 44100,
+      "resampled_max_abs_error": 5.689893001203927e-16,
+      "feature_max_abs_error": 1.4210854715202004e-14
+    },
+    {
+      "sample_rate": 48000,
+      "resampled_max_abs_error": 1.3877787807814457e-17,
+      "feature_max_abs_error": 3.552713678800501e-15
+    },
+    {
+      "sample_rate": 16000,
+      "resampled_max_abs_error": 0.0,
+      "feature_max_abs_error": 0.0
+    }
+  ],
+  "scope": "Node.js tests at the PCM input of HamiModel; browser audio decoding and microphone capture not tested."
+}

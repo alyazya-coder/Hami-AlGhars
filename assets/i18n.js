@@ -295,3 +295,105 @@ Object.assign(window.HG_T.en, {"askBtn": "AWN", "askT": "AWN — Your Agricultur
 
 window.HG_T.ar.starters.push("ملخص المزرعة","علامات الإصابة","الحلقة الذكية");
 window.HG_T.en.starters.push("Farm summary","Signs of infestation","Smart ring");
+/* ---- v5: experimental TreeVibes model ---- */
+Object.assign(window.HG_T.ar, {
+mlLoadedT:"تم تحميل النموذج المدرّب · تجريبي",mlLoading:"جاري تحميل النموذج المدرّب…",
+mlFailed:"تعذّر تحميل النموذج المدرّب. يستخدم الفحص التحليل الصوتي الأولي بدلاً منه.",
+mlEvalShort:"الدقة المتوازنة {ba} على {n} تسجيلاً للتقييم التطويري (عتبة 0.5). مقياس تقييم وليس ثقة في نتيجة شجرة بعينها.",
+mMl:"نموذج مدرّب (انحدار لوجستي) · تجريبي",expB:"تجريبي",
+mlHow:"النموذج يقسم التسجيل إلى نوافذ مدتها ثانية، ويحوّل الصوت إلى 16 كيلوهرتز، ويستخرج 15 خاصية صوتية لكل نافذة، ثم يحسب درجة بالانحدار اللوجستي، والنتيجة متوسط درجات النوافذ. ملفات WAV غير المضغوطة تُقرأ بمُفكك أصلي بنفس معدل العيّنة الأصلي. الدرجة غير معايرة وليست احتمال إصابة.",
+kProb:"درجة النموذج (0–1)",kProbW:"(متوسط {n} نافذة مدتها ثانية)",kScoreNote:"ملاحظة",scoreNote:"درجة غير معايرة، وليست احتمال أن النخلة مصابة.",
+trT:"تدريب النموذج",trDone:"اكتمل التدريب باستخدام تسجيلات صوتية حقيقية ومصنّفة من TreeVibes.",
+trRec:"تسجيل تدريب",trWin:"نافذة تدريب مدتها ثانية",trDev:"تسجيل منفصل للتقييم التطويري",trBA:"الدقة المتوازنة على بيانات التقييم التطويري (عتبة 0.5)",
+trBANote:"الدقة المتوازنة مقياس لتقييم أداء النموذج على مجموعة تسجيلات (متوسط الدقة في الفئتين)، وليست ثقة بأن شجرة معيّنة مصابة.",
+trThT:"عتبات نتائج الموقع",trTh1:"الدرجة ≥ {v}: مؤشرات اشتباه",trTh2:"الدرجة ≤ {v}: لا توجد مؤشرات",trTh3:"غير ذلك: غير حاسمة",
+trExtT:"اختبار منفصل بتسجيلات إيجابية فقط",trExtN:"تسجيل",trExtF:"مؤشرات اشتباه",trExtI:"غير حاسمة",trExtNo:"لا مؤشرات",
+trExtNote:"هذه المجموعة لا تحتوي أي تسجيلات سلبية، لذلك لا يمكنها قياس الإنذارات الكاذبة.",
+trLimT:"حدود النموذج",
+trLim:["النموذج تجريبي وغير متحقق منه للاستخدام الميداني.","تصنيفات الصوت في البيانات لا تثبت سلامة الشجرة، ولا تحدد سوسة النخيل الحمراء تحديداً؛ بيانات TreeVibes تشمل أشجاراً غير النخيل.","كل التسجيلات الأصلية بتردد 8 كيلوهرتز؛ أداء ميكروفون الجوال وأجهزة الاستشعار الأخرى لم يُختبر.","بيانات التقييم التطويري سبق فحصها في نموذج أساس سابق، فهي مقياس تطويري وليست اختباراً نهائياً غير مستخدم."]
+});
+Object.assign(window.HG_T.en, {
+mlLoadedT:"Trained model loaded · experimental",mlLoading:"Loading the trained model…",
+mlFailed:"The trained model could not be loaded. Scans use the prototype sound analysis instead.",
+mlEvalShort:"{ba} balanced accuracy on {n} development evaluation recordings (0.5 cutoff). An evaluation metric, not confidence about a particular tree.",
+mMl:"Trained model (logistic regression) · experimental",expB:"Experimental",
+mlHow:"The model splits a recording into one-second windows, converts the audio to 16 kHz, extracts 15 acoustic features per window, scores each window with logistic regression, and averages the window scores. Uncompressed WAV files are read by a native decoder at their original sample rate. The score is uncalibrated and is not a probability of infestation.",
+kProb:"Model score (0–1)",kProbW:"(mean of {n} one-second windows)",kScoreNote:"Note",scoreNote:"Uncalibrated score; not the probability that the palm is infested.",
+trT:"Model training",trDone:"Training completed using real labeled TreeVibes audio.",
+trRec:"training recordings",trWin:"one-second training windows",trDev:"separate development evaluation recordings",trBA:"balanced accuracy on the development holdout (0.5 cutoff)",
+trBANote:"Balanced accuracy is an evaluation metric for the model over a set of recordings (the average of the accuracy on each class). It is not confidence that a particular tree is infested.",
+trThT:"Website result thresholds",trTh1:"Score ≥ {v}: suspected indicators",trTh2:"Score ≤ {v}: no indicators",trTh3:"Otherwise: inconclusive",
+trExtT:"Separate positive-only test",trExtN:"recordings",trExtF:"flagged",trExtI:"inconclusive",trExtNo:"no indicators",
+trExtNote:"This set contains no negative recordings, so it cannot measure false alarms.",
+trLimT:"Model limitations",
+trLim:["The model is experimental and not validated for field use.","The audio labels do not establish tree health or identify Red Palm Weevil specifically; TreeVibes includes trees other than palms.","All source recordings are 8 kHz; performance on phone microphones and other sensors is untested.","The development holdout was examined for an earlier baseline, so it is a development benchmark, not an untouched final test."]
+});
+
+Object.assign(window.HG_T.ar,{mlAbsent:"غير محمّل",advL:"للفريق فقط. يُحمَّل تلقائياً نموذج تجريبي مدرّب على بيانات TreeVibes وهو غير متحقق منه للاستخدام الميداني. يمكن للفريق أيضاً تجربة نموذج Teachable Machine صوتي هنا (اسم فئة الإصابة يحتوي Infested)؛ لا يُحمَّل تلقائياً.",off_result:"النتائج الثلاث:\n• مؤشرات اشتباه — يلزم فحص إضافي، وليست تأكيداً.\n• لا توجد مؤشرات: لا يؤكد سلامة النخلة.\n• غير حاسمة: أعد المحاولة.\nالنموذج تجريبي وغير متحقق منه ميدانياً، فاستشر مختصاً قبل أي قرار."});
+Object.assign(window.HG_T.en,{mlAbsent:"Not loaded",advL:"For the team only. An experimental model trained on TreeVibes data loads automatically; it is not validated for field use. The team can also test a Teachable Machine audio model here (the infestation class name must contain “Infested”); it is never loaded automatically.",off_result:"The three results:\n• Suspected indicators — further inspection needed; not a confirmation.\n• No indicators: this does not confirm palm health.\n• Inconclusive: try again.\nThe model is experimental and not field-validated, so consult a specialist before any decision."});
+
+/* v5.1: model scan restrictions */
+Object.assign(window.HG_T.ar,{
+mlFailT:"تعذّر تحميل النموذج المدرّب",
+mlFailed:"تعذّر تحميل النموذج المدرّب، لذلك تم إيقاف الفحص. لا يُستخدم التحليل الأولي القديم بديلاً عنه.",
+gLoading:"جاري تحميل النموذج المدرّب… الفحص غير متاح حتى يكتمل التحميل.",
+gFailed:"الفحص متوقف: تعذّر تحميل النموذج المدرّب. أعد تحميل الصفحة أو تواصل مع الفريق.",
+gMic:"الفحص بالميكروفون معطّل للنموذج المدرّب: دُرّب فقط على تسجيلات بتردد 8,000 هرتز، ولم يُختبر مع ميكروفونات الجوال. ارفع ملف WAV بتردد 8,000 هرتز.",
+errWavOnly:"النموذج المدرّب يقبل فقط ملفات WAV غير مضغوطة مسجّلة بتردد 8,000 هرتز.",
+errRate:"تردد عيّنة هذا الملف {r} هرتز. النموذج المدرّب يقبل فقط تسجيلات WAV أصلية بتردد 8,000 هرتز، ولا يُحوَّل الملف تلقائياً.",
+up:"رفع ملف WAV (8,000 هرتز)"
+});
+Object.assign(window.HG_T.en,{
+mlFailT:"Trained model could not be loaded",
+mlFailed:"The trained model could not be loaded, so scanning is blocked. The old prototype analysis is not used as a fallback.",
+gLoading:"Loading the trained model… scanning is unavailable until it has loaded.",
+gFailed:"Scanning is blocked: the trained model could not be loaded. Reload the page or contact the team.",
+gMic:"Microphone scanning is disabled for the trained model: it was trained only on 8,000 Hz recordings and has not been tested with phone microphones. Upload an 8,000 Hz WAV file instead.",
+errWavOnly:"The trained model accepts only uncompressed WAV files recorded at 8,000 Hz.",
+errRate:"This file's sample rate is {r} Hz. The trained model accepts only WAV recordings originally made at 8,000 Hz; files are not converted automatically.",
+up:"Upload WAV file (8,000 Hz)"
+});
+
+/* v5.2: dataset-demonstration version — original 8 kHz WAV uploads only */
+Object.assign(window.HG_T.ar,{
+scanL:"هذا الإصدار التجريبي يقبل فقط رفع ملفات WAV أصلية مسجّلة بتردد 8,000 هرتز (مثل تسجيلات مجموعة بيانات TreeVibes). التسجيل بالميكروفون غير متاح. النتيجة تجريبية وليست تشخيصاً.",
+st2:"ارفع ملف WAV أصلي بتردد 8,000 هرتز أو اختر عيّنة عرض",
+howT:"الملفات المقبولة في هذا الإصدار",
+how:["يقبل هذا الإصدار ملفات WAV غير مضغوطة فقط، سُجّلت أصلاً بتردد 8,000 هرتز.","تُرفض الملفات بترددات أخرى (مثل 16,000 أو 44,100 أو 48,000 هرتز)، ولا يُحوَّل أي ملف تلقائياً.","تُرفض الصيغ المضغوطة مثل MP3 وM4A وOGG.","التسجيل بالميكروفون غير متاح: النموذج دُرّب فقط على تسجيلات 8,000 هرتز ولم يُختبر مع ميكروفونات الجوال.","يُحلَّل الملف كاملاً على نوافذ مدتها ثانية؛ يلزم ثانية واحدة على الأقل.","لا يُرفع الصوت إلى أي خادم؛ التحليل يتم داخل المتصفح."],
+gWav:"هذا الإصدار يقبل فقط ملفات WAV أصلية بتردد 8,000 هرتز. التسجيل بالميكروفون غير متاح.",
+gMic:"التسجيل بالميكروفون غير متاح في هذا الإصدار. ارفع ملف WAV أصلي بتردد 8,000 هرتز.",
+waveEmpty:"لا يوجد صوت بعد. ارفع ملف WAV أصلي بتردد 8,000 هرتز أو اختر عيّنة عرض.",
+resEmpty:"ستظهر النتيجة هنا بعد رفع ملف WAV بتردد 8,000 هرتز أو اختيار عيّنة عرض.",
+rIncL:"النتيجة غير حاسمة. جرّب تسجيل WAV أصلياً آخر بتردد 8,000 هرتز، واستشر مختصاً قبل أي قرار.",
+off_scan:"لفحص نخلة: افتح «فحص النخلة» ← اختر رقم النخلة ← ارفع ملف WAV أصلياً مسجّلاً بتردد 8,000 هرتز. التسجيل بالميكروفون غير متاح في هذا الإصدار، والملفات بترددات أخرى تُرفض. يمكنك إرفاق صورة للتوثيق. النتيجة تجريبية وليست تشخيصاً."
+});
+Object.assign(window.HG_T.en,{
+scanL:"This experimental version accepts only uploads of original WAV recordings made at 8,000 Hz (such as TreeVibes dataset recordings). Microphone recording is not available. Results are experimental, not a diagnosis.",
+st2:"Upload an original 8,000 Hz WAV file or choose a demo sample",
+howT:"Files accepted in this version",
+how:["This version accepts only uncompressed WAV files originally recorded at 8,000 Hz.","Files at other sample rates (e.g. 16,000, 44,100 or 48,000 Hz) are rejected; no file is converted automatically.","Compressed formats such as MP3, M4A and OGG are rejected.","Microphone recording is not available: the model was trained only on 8,000 Hz recordings and has not been tested with phone microphones.","The whole file is analysed in one-second windows; at least one second is needed.","Audio is never uploaded to a server; analysis runs in your browser."],
+gWav:"This version accepts only original 8,000 Hz WAV uploads. Microphone recording is not available.",
+gMic:"Microphone recording is not available in this version. Upload an original 8,000 Hz WAV file.",
+waveEmpty:"No audio yet. Upload an original 8,000 Hz WAV file or choose a demo sample.",
+resEmpty:"The result will appear here after you upload an 8,000 Hz WAV file or choose a demo sample.",
+rIncL:"The result is inconclusive. Try another original 8,000 Hz WAV recording, and consult a specialist before any decision.",
+off_scan:"To scan a palm: open Palm scan → choose the palm number → upload an original WAV file recorded at 8,000 Hz. Microphone recording is not available in this version, and files at other sample rates are rejected. You can attach a photo for documentation. The result is experimental, not a diagnosis."
+});
+Object.assign(window.HG_T.ar,{mlFileProto:"يبدو أن الصفحة فُتحت مباشرة من ملف على الجهاز (file://)، والمتصفح يمنع تحميل النموذج بهذه الطريقة. افتحها عبر خادم محلي (python3 -m http.server) أو عبر GitHub Pages."});
+Object.assign(window.HG_T.en,{mlFileProto:"The page seems to have been opened directly from a file on this device (file://), and the browser blocks loading the model that way. Open it through a local server (python3 -m http.server) or GitHub Pages."});
+
+/* v5.3: trained-model flagged explanation; pulse measurements are descriptive only */
+Object.assign(window.HG_T.ar,{
+rSusML:"صنّف النموذج التجريبي هذا التسجيل على أنه يحتوي أنماطاً مرتبطة بأصوات ذات صلة بالإصابة. هذا لا يؤكد الإصابة.",
+measT:"قياسات وصفية",
+measNote:"للمعلومية فقط: هذه القياسات (النبضات ومستوى الصوت) يحسبها التحليل الأولي المنفصل. ليست مُدخلات النموذج المدرّب ولا سبب قراره؛ النموذج يحسب خصائصه الخاصة لكل نافذة مدتها ثانية."
+});
+Object.assign(window.HG_T.en,{
+rSusML:"The experimental model flagged this recording as having patterns associated with infestation-related audio. This does not confirm infestation.",
+measT:"Descriptive measurements",
+measNote:"For information only: these measurements (pulses and sound level) come from the separate prototype analysis. They are not the trained model's inputs and not the reason for its decision; the model computes its own features for each one-second window."
+});
+
+/* v5.4: Teachable Machine option removed from this dataset-demonstration version */
+Object.assign(window.HG_T.ar,{modeBlocked:"لا يوجد — الفحص متوقف حتى يُحمَّل النموذج المدرّب",mTm:"نموذج Teachable Machine (سجل قديم؛ الخيار أُزيل)"});
+Object.assign(window.HG_T.en,{modeBlocked:"None — scanning is blocked until the trained model loads",mTm:"Teachable Machine model (older record; option removed)"});

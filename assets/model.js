@@ -1,4 +1,4 @@
-/* Hami Al-Ghars — trained-model inference in the browser.
+/* Hami Al-Ghars — experimental trained-model inference in the browser.
    Mirrors ml/hami_features.py exactly (checked by ml/test_parity.py).
    The model file model/hami_model.json is produced by ml/train_model.py only after a real,
    group-separated evaluation. If the file is absent, the app stays in prototype/simulation mode. */
@@ -40,16 +40,76 @@ function windowFeatures(w){
   let ss = 0; for (let i = 0; i < n; i++) ss += w[i] * w[i]; const lrms = Math.log(Math.sqrt(ss / n) + 1e-9);
   return [total, ...bands, onsets, above / F, crest, kurt, lrms];
 }
-async function to16k(x, sr){
+const RESAMPLER = "hami-polyphase-hamming-v1";
+const filterCache = new Map();
+function to16k(x, sr){
+  if (!Number.isInteger(sr) || sr <= 0) throw new Error("Invalid sample rate");
   if (sr === SR) return Float64Array.from(x);
-  const len = Math.max(1, Math.round(x.length * SR / sr));
-  const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext; const oc = new Off(1, len, SR);
-  const b = oc.createBuffer(1, x.length, sr); b.copyToChannel(Float32Array.from(x), 0); const s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start();
-  const r = await oc.startRendering(); return Float64Array.from(r.getChannelData(0));
+  let f = filterCache.get(sr);
+  if (!f) {
+    let a = sr, b = SR; while (b) { const r = a % b; a = b; b = r; }
+    const up = SR / a, down = sr / a, m = Math.max(up, down), half = 10 * m;
+    const h = new Float64Array(2 * half + 1); let sum = 0;
+    for (let i = 0; i < h.length; i++) { const k = i - half, u = k / m;
+      h[i] = (u === 0 ? 1 : Math.sin(Math.PI * u) / (Math.PI * u)) / m * (0.54 + 0.46 * Math.cos(Math.PI * k / half)); sum += h[i]; }
+    for (let i = 0; i < h.length; i++) h[i] *= up / sum;
+    f = { up, down, half, h }; filterCache.set(sr, f);
+  }
+  const { up, down, half, h } = f, n = Math.round(x.length * SR / sr), y = new Float64Array(n);
+  for (let j = 0; j < n; j++) { const center = j * down + half;
+    const lo = Math.max(0, Math.ceil((center - 2 * half) / up)), hi = Math.min(x.length - 1, Math.floor(center / up));
+    let sum = 0; for (let i = lo; i <= hi; i++) sum += x[i] * h[center - i * up]; y[j] = sum;
+  }
+  return y;
 }
-function validModel(m){ return m && m.format === "hami-logreg-v1" && Array.isArray(m.coef) && m.coef.length === 15 && m.mean.length === 15 && m.std.length === 15 && m.evaluation; }
+// Decode uncompressed WAV uploads at their native rate, avoiding a hidden
+// browser resampling step before the deterministic training-time conversion.
+function decodeWav(buffer){
+  const d = new DataView(buffer), tag = off => String.fromCharCode(...new Uint8Array(buffer, off, 4));
+  if (d.byteLength < 12 || tag(0) !== "RIFF" || tag(8) !== "WAVE") return null;
+  let format, channels, sr, bits, block, dataStart, dataSize;
+  for (let off = 12; off + 8 <= d.byteLength;) {
+    const size = d.getUint32(off + 4, true), start = off + 8;
+    if (start + size > d.byteLength) throw new Error("Truncated WAV");
+    const kind = tag(off);
+    if (kind === "fmt " && size >= 16) {
+      format = d.getUint16(start, true); channels = d.getUint16(start + 2, true); sr = d.getUint32(start + 4, true);
+      block = d.getUint16(start + 12, true); bits = d.getUint16(start + 14, true);
+      if (format === 65534 && size >= 40) format = d.getUint16(start + 24, true);
+    } else if (kind === "data") { dataStart = start; dataSize = size; }
+    off = start + size + (size % 2);
+  }
+  if (!channels || !sr || dataStart == null || ![1, 3].includes(format)) return null;
+  if (format === 1 && ![8,16,24,32].includes(bits)) return null;
+  if (format === 3 && ![32,64].includes(bits)) return null;
+  const bytes = bits / 8;
+  if (block !== channels * bytes || dataSize % block) throw new Error("Invalid WAV frame size");
+  const x = new Float32Array(dataSize / block);
+  for (let i = 0; i < x.length; i++) { let sum = 0;
+    for (let c = 0; c < channels; c++) { const off = dataStart + i * block + c * bytes; let v;
+      if (format === 3) v = bits === 32 ? d.getFloat32(off, true) : d.getFloat64(off, true);
+      else if (bits === 8) v = (d.getUint8(off) - 128) / 128;
+      else if (bits === 16) v = d.getInt16(off, true) / 32768;
+      else if (bits === 24) { let n = d.getUint8(off) | (d.getUint8(off + 1) << 8) | (d.getUint8(off + 2) << 16); if (n & 8388608) n -= 16777216; v = Math.fround(n * 256) / 2147483648; }
+      else v = Math.fround(d.getInt32(off, true)) / 2147483648;
+      if (!Number.isFinite(v)) throw new Error("Non-finite WAV sample");
+      sum = Math.fround(sum + Math.fround(v));
+    }
+    x[i] = sum / channels;
+  }
+  return { samples: x, sampleRate: sr };
+}
+function validModel(m){
+  const vector = v => Array.isArray(v) && v.length === 15 && v.every(Number.isFinite);
+  return !!(m && m.format === "hami-logreg-v1" && m.preprocessing === RESAMPLER &&
+    vector(m.coef) && vector(m.mean) && vector(m.std) && m.std.every(v => v > 0) &&
+    Number.isFinite(m.intercept) && m.evaluation && m.evaluation.groups_test &&
+    m.thresholds && Number.isFinite(m.thresholds.clear) && Number.isFinite(m.thresholds.flag) &&
+    0 <= m.thresholds.clear && m.thresholds.clear < m.thresholds.flag && m.thresholds.flag <= 1);
+}
 let model = null, state = "absent";
 async function load(url = "model/hami_model.json"){
+  model = null;
   try { const r = await fetch(url, { cache: "no-store" }); if (!r.ok) { state = "absent"; return null; } const m = await r.json(); if (!validModel(m)) { state = "invalid"; return null; } model = m; state = "loaded"; return m; }
   catch (e) { state = "absent"; return null; }
 }
@@ -62,5 +122,6 @@ async function predict(x, sr){
   const res = prob >= th.flag ? "sus" : prob <= th.clear ? "none" : "inc";
   return { res, why: res === "inc" ? ["mlMid"] : [], prob: +prob.toFixed(3), windows: probs.length };
 }
-window.HamiModel = { load, predict, windowFeatures, get model(){ return model; }, get state(){ return state; } };
+window.HamiModel = { load, predict, windowFeatures, to16k, decodeWav, get model(){ return model; }, get state(){ return state; } };
 })();
+

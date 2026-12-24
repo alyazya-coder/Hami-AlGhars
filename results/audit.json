@@ -1,0 +1,24 @@
+{
+  "input_wav_count": 4154,
+  "retained_recordings": 4092,
+  "excluded": 62,
+  "errors": 0,
+  "split_class_counts": {
+    "external_test:1": 1644,
+    "development_holdout:0": 359,
+    "development_holdout:1": 146,
+    "train:0": 1374,
+    "train:1": 569
+  },
+  "exclusion_reasons": {
+    "unlabelled source folder": 15,
+    "duplicate hash or recording name": 45,
+    "conflicting labels by decoded audio hash or recording name": 2
+  },
+  "unlabelled_folders": [
+    "difficult_cases"
+  ],
+  "sample_rates": {
+    "8000": 4092
+  }
+}
