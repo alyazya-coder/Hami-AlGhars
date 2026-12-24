@@ -185,11 +185,13 @@ new ResizeObserver(() => drawWave()).observe($("wave"));
 /* ---------------- scan workflow ---------------- */
 let busy = false, lastResult = null, actx = null, pendingPhoto = null, pendingPhotoURL = null;
 const ctx = () => { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); return actx; };
-function setBusy(b){ busy = b; document.querySelectorAll("[data-s],#file").forEach(el => el.disabled = b); applyGates(); }
+function setBusy(b){ busy = b; document.querySelectorAll("[data-s],#file,#recBtn").forEach(el => el.disabled = b); applyGates(); }
 /* Real-scan restrictions (dataset-demonstration version):
    - the only analysis for real scans is the experimental TreeVibes model;
    - uploads: model must be loaded; only uncompressed WAV recorded at 8,000 Hz (checked before resampling);
-   - no microphone recording and no alternative model (the Teachable Machine option was removed);
+   - microphone: analysed ONLY by the rule-based prototype sound analysis, clearly labelled as experimental
+     and NOT the trained model (the trained model is unreliable on phone audio, even after conversion to 8 kHz);
+   - no alternative model (the Teachable Machine option was removed);
    - if the model fails to load, real scanning is blocked (no fallback). */
 const MODEL_SR = 8000;
 const fileProto = () => location.protocol === "file:";
@@ -197,8 +199,9 @@ function gateMsg(){ return mlStatus === "loaded" ? "" : mlStatus === "loading" ?
 function applyGates(){
   const lab = document.querySelector('label[for=file]'), f = $("file"); if (!lab || !f) return;
   const upOff = busy || !!gateMsg();
+  const rb = $("recBtn"); if (rb) { rb.disabled = busy; rb.setAttribute("aria-disabled", busy ? "true" : "false"); }
   f.disabled = upOff; lab.style.pointerEvents = upOff ? "none" : ""; lab.style.opacity = upOff ? .5 : ""; lab.setAttribute("aria-disabled", upOff ? "true" : "false");
-  const g = $("scanGate"); if (g) { const m = [gateMsg(), t("gWav")].filter(Boolean); g.innerHTML = m.map(v => `<span style="display:block">${esc(v)}</span>`).join(""); g.className = "note " + (gateMsg() ? "risk" : "info"); g.hidden = !m.length; }
+  const g = $("scanGate"); if (g) { const m = [gateMsg(), t("gWav"), t("gMicNote")].filter(Boolean); g.innerHTML = m.map(v => `<span style="display:block">${esc(v)}</span>`).join(""); g.className = "note " + (gateMsg() ? "risk" : "info"); g.hidden = !m.length; }
 }
 function status(msg){ $("status").textContent = msg || ""; }
 
@@ -236,6 +239,7 @@ async function renderResult(r){
   if (r.why && r.why.length) kv.push([t("kWhy"), r.why.map(w => T[L].incWhy[w] || w).join(" ")]);
   if (r.tmScores) kv.push([t("kTm"), Object.entries(r.tmScores).map(([k, v]) => `${k}: ${v}`).join(" · ")]);
   if (r.method === "ml" && r.prob != null) kv.push([t("kProb"), nf(r.prob, 2) + " " + t("kProbW", { n: r.windows })], [t("kScoreNote"), t("scoreNote")]);
+  if (r.src === "mic" && r.method === "sig") kv.push([t("kMicNote"), t("micProtoV")]);
   if (r.legacy && r.conf != null) kv.push([t("kLegacy"), r.conf]);
   let photo = "";
   if (r.photo) { const u = await photoURL(r.id); if (u) photo = `<img src="${u}" alt="${esc(t("kPhoto"))} #${r.palm}" style="max-width:100%;max-height:200px;border-radius:8px;margin-top:10px">`; }
@@ -284,7 +288,43 @@ $("file").onchange = async e => {
   } finally { setBusy(false); }
 };
 
-/* Microphone recording was removed in this dataset-demonstration version (original 8 kHz WAV uploads only). */
+/* Microphone recording (experimental): up to 10 s, analysed by the rule-based PROTOTYPE sound analysis
+   only. The trained TreeVibes model is never applied to microphone audio. */
+let recStop = null;
+function micError(e){
+  if (!window.isSecureContext) return t("errInsecure");
+  const n = e && e.name;
+  if (n === "NotAllowedError" || n === "SecurityError" || n === "PermissionDeniedError") return t("errPerm");
+  if (n === "NotFoundError" || n === "DevicesNotFoundError" || n === "OverconstrainedError") return t("errNoMic");
+  return t("errMic", { m: (e && (e.message || e.name)) || "?" });
+}
+$("recBtn").onclick = async () => {
+  if (busy) return toast(t("busy"));
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { status("⚠ " + (window.isSecureContext ? t("errNoMic") : t("errInsecure"))); return; }
+  setBusy(true); const palmId = sel; let st;
+  try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  catch (e) { status("⚠ " + micError(e)); setBusy(false); return; }
+  const chunks = []; let rec;
+  try { rec = new MediaRecorder(st); } catch (e) { st.getTracks().forEach(k => k.stop()); status("⚠ " + micError(e)); setBusy(false); return; }
+  rec.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+  const t0 = performance.now(); $("recState").hidden = false; $("stopBtn").hidden = false; status(t("recording"));
+  const iv = setInterval(() => { $("recTimer").textContent = Math.min(10, (performance.now() - t0) / 1000).toFixed(1); }, 100);
+  const auto = setTimeout(() => recStop && recStop(), 10000);
+  recStop = () => { recStop = null; clearTimeout(auto); clearInterval(iv); if (rec.state !== "inactive") rec.stop(); };
+  rec.onstop = async () => {
+    st.getTracks().forEach(k => k.stop()); $("recState").hidden = true; $("stopBtn").hidden = true; status(t("analyzing"));
+    try {
+      let buf = null; try { buf = await ctx().decodeAudioData(await new Blob(chunks, { type: rec.mimeType }).arrayBuffer()); } catch (e) {}
+      if (!buf) { status("⚠ " + t("errFile")); return; }
+      if (buf.duration < 1) { status("⚠ " + t("errShort")); return; }
+      const raw = buf.getChannelData(0); drawWave(raw);
+      await finishScan(palmId, analyse(raw, buf.sampleRate), "mic", "sig", { micProto: true });
+      status("");
+    } finally { setBusy(false); }
+  };
+  rec.start(250);
+};
+$("stopBtn").onclick = () => recStop && recStop();
 
 /* ---------------- photo (optional evidence) ---------------- */
 function clearPhoto(){
@@ -416,6 +456,7 @@ async function showDetails(id){
   if (r.why && r.why.length) kv.push([t("kWhy"), r.why.map(w => T[L].incWhy[w] || w).join(" ")]);
   if (r.tmScores) kv.push([t("kTm"), Object.entries(r.tmScores).map(([k, v]) => `${k}: ${v}`).join(" · ")]);
   if (r.method === "ml" && r.prob != null) kv.push([t("kProb"), nf(r.prob, 2) + " " + t("kProbW", { n: r.windows })]);
+  if (r.src === "mic" && r.method === "sig") kv.push([t("kMicNote"), t("micProtoV")]);
   if (r.legacy && r.conf != null) kv.push([t("kLegacy"), r.conf]);
   let img = ""; if (r.photo) { const u = await photoURL(r.id); if (u) img = `<img src="${u}" alt="${esc(t("kPhoto"))}" style="max-width:100%;max-height:260px;border-radius:8px;margin-top:10px">`; }
   dialog(t("scanDet"), `<dl class="kv">${kv.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>${isML && meas.length ? measHTML(meas) : ""}${img}`, [[t("close"), "sec"]]);
