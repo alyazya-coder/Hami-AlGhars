@@ -192,7 +192,7 @@ function setBusy(b){ busy = b; document.querySelectorAll("[data-s],#file,#recBtn
    - microphone: analysed ONLY by the rule-based prototype sound analysis, clearly labelled as experimental
      and NOT the trained model (the trained model is unreliable on phone audio, even after conversion to 8 kHz);
    - no alternative model (the Teachable Machine option was removed);
-   - if the model fails to load, real scanning is blocked (no fallback). */
+   - if the model fails to load, WAV analysis is blocked (no fallback); prototype microphone analysis stays available. */
 const MODEL_SR = 8000;
 const fileProto = () => location.protocol === "file:";
 function gateMsg(){ return mlStatus === "loaded" ? "" : mlStatus === "loading" ? t("gLoading") : t("gFailed") + (fileProto() ? " " + t("mlFileProto") : ""); }

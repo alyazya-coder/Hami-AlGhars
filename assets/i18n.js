@@ -429,3 +429,21 @@ resEmpty:"The result will appear here after you record, upload an 8,000 Hz WAV f
 rIncL:"The result is inconclusive. Try again somewhere quieter, and consult a specialist before any decision.",
 off_scan:"To scan a palm: open Palm scan → choose the palm number → record with the microphone (experimental prototype analysis, not the trained model) or upload an original WAV recorded at 8,000 Hz to be scored by the trained TreeVibes model. The result is experimental, not a diagnosis."
 });
+
+/* v6.2: model-load failure blocks WAV analysis only; prototype microphone analysis stays available */
+Object.assign(window.HG_T.ar,{
+mlFailed:"تعذّر تحميل النموذج المدرّب، لذلك تم إيقاف تحليل ملفات WAV. لا يُستخدم التحليل الأولي بديلاً لملفات WAV. التسجيل بالميكروفون (تحليل أولي تجريبي) ما زال متاحاً.",
+gLoading:"جاري تحميل النموذج المدرّب… تحليل ملفات WAV غير متاح حتى يكتمل التحميل. التسجيل بالميكروفون (تحليل أولي) متاح.",
+gFailed:"تحليل ملفات WAV متوقف: تعذّر تحميل النموذج المدرّب. أعد تحميل الصفحة أو تواصل مع الفريق. التسجيل بالميكروفون (تحليل أولي) ما زال متاحاً.",
+modeBlocked:"التحليل الأولي فقط للميكروفون — تحليل ملفات WAV متوقف حتى يُحمَّل النموذج المدرّب"
+});
+Object.assign(window.HG_T.en,{
+mlFailed:"The trained model could not be loaded, so WAV analysis is blocked. The prototype analysis is not used as a fallback for WAV files. Microphone recording (experimental prototype analysis) is still available.",
+gLoading:"Loading the trained model… WAV analysis is unavailable until it has loaded. Microphone recording (prototype analysis) is available.",
+gFailed:"WAV analysis is blocked: the trained model could not be loaded. Reload the page or contact the team. Microphone recording (prototype analysis) is still available.",
+modeBlocked:"Prototype analysis only (microphone) — WAV analysis is blocked until the trained model loads"
+});
+Object.assign(window.HG_T.ar,{errPerm:"تم رفض إذن الميكروفون. اسمح بالوصول للميكروفون من إعدادات المتصفح، أو ارفع ملف WAV أصلياً بتردد 8,000 هرتز."});
+Object.assign(window.HG_T.en,{errPerm:"Microphone permission was denied. Allow microphone access in your browser settings, or upload an original 8,000 Hz WAV file."});
+Object.assign(window.HG_T.ar,{errNoMic:"لم يُعثر على ميكروفون في هذا الجهاز. ارفع ملف WAV أصلياً بتردد 8,000 هرتز بدلاً من ذلك."});
+Object.assign(window.HG_T.en,{errNoMic:"No microphone was found on this device. Upload an original 8,000 Hz WAV file instead."});
